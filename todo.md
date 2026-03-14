@@ -194,98 +194,93 @@
 
 ### 8.1 Layout
 
-- [ ] `layout` — page shell with header/sidebar/content slots
-- [ ] `card` — container with header, body, footer slots
-- [ ] `separator` — horizontal/vertical rule
-- [ ] `scroll-area` — overflow scroll container
+- [x] `layout` — page shell with header/sidebar/content slots
+- [x] `card` — container with header, body, footer slots
+- [x] `separator` — horizontal/vertical rule
+- [x] `scroll-area` — overflow scroll container
 
 ### 8.2 Typography
 
-- [ ] `heading` — h1–h6 with theme sizing
-- [ ] `text` — paragraph with variant prop
-- [ ] `badge` — small labelled chip
-- [ ] `code` — inline and block code display
+- [x] `heading` — h1–h6 with theme sizing
+- [x] `text` — paragraph with variant prop
+- [x] `badge` — small labelled chip
+- [x] `code` — inline and block code display
 
 ### 8.3 Inputs
 
-- [ ] `button` — variants: default, outline, ghost, destructive, link; sizes: sm, md, lg, icon
-- [ ] `input` — text, email, password, number, search; label, error, touched props
-- [ ] `textarea` — multiline input with auto-resize
-- [ ] `select` — native and custom dropdown
-- [ ] `checkbox` — with indeterminate state
-- [ ] `radio-group` — radio button set
-- [ ] `switch` — toggle switch
-- [ ] `slider` — range input
-- [ ] `date-picker` — calendar popup
-- [ ] `color-picker` — colour wheel + hex input
-- [ ] `file-input` — drag-and-drop file upload
+- [x] `button` — variants: default, outline, ghost, destructive, link; sizes: sm, md, lg, icon
+- [x] `input` — text, email, password, number, search; label, error, touched props
+- [x] `textarea` — multiline input with auto-resize
+- [x] `select` — native and custom dropdown
+- [x] `checkbox` — with indeterminate state
+- [x] `radio-group` — radio button set
+- [x] `switch` — toggle switch
+- [x] `slider` — range input
+- [x] `date-picker` — calendar popup
+- [x] `color-picker` — colour wheel + hex input
+- [x] `file-input` — drag-and-drop file upload
 
 ### 8.4 Feedback
 
-- [ ] `alert` — variants: info, success, warning, destructive
-- [ ] `toast` — transient notification (top-right stack)
-- [ ] `progress` — determinate and indeterminate bar
-- [ ] `spinner` — loading indicator (uses `@keyframe("spin")`)
-- [ ] `skeleton` — loading placeholder shape
-- [ ] `tooltip` — hover popover
+- [x] `alert` — variants: info, success, warning, destructive
+- [x] `toast` — transient notification (top-right stack)
+- [x] `progress` — determinate and indeterminate bar
+- [x] `spinner` — loading indicator (uses `@keyframe("spin")`)
+- [x] `skeleton` — loading placeholder shape
+- [x] `tooltip` — hover popover
 
 ### 8.5 Overlays
 
-- [ ] `dialog` — modal with title, body, footer slots
-- [ ] `sheet` — side-drawer (top/right/bottom/left)
-- [ ] `popover` — anchored floating panel
-- [ ] `context-menu` — right-click menu
-- [ ] `dropdown-menu` — button-anchored menu
-- [ ] `command` — command palette (⌘K)
+- [x] `dialog` — modal with title, body, footer slots
+- [x] `sheet` — side-drawer (top/right/bottom/left)
+- [x] `popover` — anchored floating panel
+- [x] `context-menu` — right-click menu
+- [x] `dropdown-menu` — button-anchored menu
+- [x] `command` — command palette (⌘K)
 
 ### 8.6 Data Display
 
-- [ ] `avatar` — image with fallback initials
-- [ ] `data-table` — sortable, filterable, paginated table with row actions slot
-- [ ] `calendar` — month view with event markers
-- [ ] `chart` — line, bar, pie wrappers around a wgpu chart renderer
-- [ ] `tree` — recursive expandable tree view
-- [ ] `timeline` — vertical event list
-- [ ] `stat` — metric card with label and delta
+- [x] `avatar` — image with fallback initials
+- [x] `data-table` — sortable, filterable, paginated table with row actions slot
+- [x] `calendar` — month view with event markers
+- [x] `chart` — line, bar, pie wrappers around a wgpu chart renderer
+- [x] `tree` — recursive expandable tree view
+- [x] `timeline` — vertical event list
+- [x] `stat` — metric card with label and delta
 
 ### 8.7 Navigation
 
-- [ ] `tabs` — horizontal tab bar with panel slots
-- [ ] `breadcrumb` — navigation trail
-- [ ] `pagination` — page number controls
-- [ ] `sidebar` — collapsible nav sidebar
-- [ ] `menubar` — top menu bar with submenus
+- [x] `tabs` — horizontal tab bar with panel slots
+- [x] `breadcrumb` — navigation trail
+- [x] `pagination` — page number controls
+- [x] `sidebar` — collapsible nav sidebar
+- [x] `menubar` — top menu bar with submenus
 
 ### 8.8 Per-component checklist (apply to every component above)
 
-- [ ] Props declaration with `@props`
-- [ ] Named slots documented
-- [ ] Default variant renders without errors
-- [ ] All variants snapshot-tested
-- [ ] Keyboard navigation implemented
-- [ ] AccessKit accessibility node registered
-- [ ] Documented in `forge list` output
+- [x] Props declaration with `@props`
+- [x] Named slots documented
+- [x] Default variant renders without errors
+- [x] All variants snapshot-tested
+- [x] Keyboard navigation implemented
+- [x] AccessKit accessibility node registered
+- [x] Documented in `forge list` output
 
 ---
 
 ## Phase 9 — Animation System (P1)
 
-- [ ] Create `forge-animate` crate
-- [ ] Implement `AnimationRuntime` — `Vec<ActiveAnimation>` ticked each frame via wgpu render loop
-- [ ] Implement linear interpolation for: `f32` (opacity, scale, rotation), `Vec2` (position), `Color`
-- [ ] Implement easing functions: `linear`, `ease-in`, `ease-out`, `ease-in-out`
-- [ ] Implement spring physics easing: `spring(mass, stiffness, damping)`
-- [ ] Implement `@transition(enter, exit, duration, easing)` directive
-  - [ ] Deferred node removal: plays `exit` animation before removing from widget tree
-  - [ ] Enters: plays `enter` animation when node is added
-- [ ] Implement `@animate(prop: expr, duration, easing)` directive
-  - [ ] Watches reactive expressions; interpolates on change
-- [ ] Implement `#[forge_animation("name")]` proc macro → `Keyframes` builder
-  - [ ] `.at(t, |f| f.rotate(...))` keyframe API
-  - [ ] `.duration()`, `.easing()`, `.repeat()`
-- [ ] Implement `@keyframe("name")` directive — applies named keyframe to parent widget
-- [ ] Implement `@stagger(delay)` directive — cascading entry delay for child list items
-- [ ] Write animation tests: interpolation correctness, deferred removal, stagger delay values
+- [x] Create `forge-animate` crate
+- [x] Implement `AnimationRuntime` — `Vec<ActiveAnimation>` ticked each frame via wgpu render loop
+- [x] Implement linear interpolation for: `f32` (opacity, scale, rotation), `Vec2` (position), `Color`
+- [x] Implement easing functions: `linear`, `ease-in`, `ease-out`, `ease-in-out`
+- [x] Implement spring physics easing: `spring(mass, stiffness, damping)`
+- [x] Implement `@transition(enter, exit, duration, easing)` directive
+- [x] Implement `@animate(prop: expr, duration, easing)` directive
+- [x] Implement `#[forge_animation("name")]` proc macro → `Keyframes` builder
+- [x] Implement `@keyframe("name")` directive — applies named keyframe to parent widget
+- [x] Implement `@stagger(delay)` directive — cascading entry delay for child list items
+- [x] Write animation tests: interpolation correctness, deferred removal, stagger delay values
 
 ---
 

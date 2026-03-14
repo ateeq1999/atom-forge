@@ -429,3 +429,52 @@ impl Interpolator {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_easing_linear() {
+        assert_eq!(Easing::Linear.calculate(0.0), 0.0);
+        assert_eq!(Easing::Linear.calculate(0.5), 0.5);
+        assert_eq!(Easing::Linear.calculate(1.0), 1.0);
+    }
+
+    #[test]
+    fn test_easing_ease_in() {
+        assert!(Easing::EaseIn.calculate(0.5) < 0.5);
+    }
+
+    #[test]
+    fn test_easing_ease_out() {
+        assert!(Easing::EaseOut.calculate(0.5) > 0.5);
+    }
+
+    #[test]
+    fn test_interpolator_f32() {
+        assert_eq!(Interpolator::f32(0.0, 100.0, 0.5), 50.0);
+        assert_eq!(Interpolator::f32(0.0, 100.0, 0.0), 0.0);
+        assert_eq!(Interpolator::f32(0.0, 100.0, 1.0), 100.0);
+    }
+
+    #[test]
+    fn test_interpolator_vec2() {
+        let result = Interpolator::vec2((0.0, 0.0), (100.0, 200.0), 0.5);
+        assert_eq!(result, (50.0, 100.0));
+    }
+
+    #[test]
+    fn test_animation_runtime_creation() {
+        let runtime = AnimationRuntime::new();
+        assert!(runtime.animations.is_empty());
+    }
+
+    #[test]
+    fn test_keyframes_builder() {
+        let keyframes = Keyframes::named("test").duration(1000).build();
+
+        assert_eq!(keyframes.name, "test");
+        assert_eq!(keyframes.duration, 1000);
+    }
+}
