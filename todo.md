@@ -48,10 +48,10 @@
 
 ### 2.1 Widget tree
 
-- [ ] Define `Widget` enum: `Text`, `HStack`, `VStack`, `ZStack`, `Spacer`, `Button`, `Image`, `Canvas`, `Component`
-- [ ] Implement `WidgetTree` — result of rendering a `.atom` template against a context
-- [ ] Implement dirty-flag signal graph: `Signal<T>`, `Computed<T>`, `Effect`
-- [ ] Implement fine-grained re-render: only subtrees with stale signals re-render
+- [x] Define `Widget` enum: `Text`, `HStack`, `VStack`, `ZStack`, `Spacer`, `Button`, `Image`, `Canvas`, `Component`
+- [x] Implement `WidgetTree` — result of rendering a `.atom` template against a context
+- [x] Implement dirty-flag signal graph: `Signal<T>`, `Computed<T>`, `Effect`
+- [x] Implement fine-grained re-render: only subtrees with stale signals re-render
 - [ ] Write unit tests for signal propagation and memo invalidation
 
 ### 2.2 Render pipeline
@@ -91,52 +91,52 @@
 ## Phase 3 — File-Based Router (P0)
 
 - [ ] Implement `screens/` directory watcher (dev mode: `notify` crate)
-- [ ] Implement filename → route path mapping (TanStack Start conventions)
-  - [ ] `index.atom` → `/`
-  - [ ] `$param.atom` → `/:param` (dynamic segment)
-  - [ ] `__root.atom` → root layout
-  - [ ] `__layout.atom` → nested layout
-  - [ ] `[...rest].atom` → catch-all
-- [ ] Implement `RouteParams` struct injected into screen context
-- [ ] Implement `@outlet` directive — renders active child screen in layout
+- [x] Implement filename → route path mapping (TanStack Start conventions)
+  - [x] `index.atom` → `/`
+  - [x] `$param.atom` → `/:param` (dynamic segment)
+  - [x] `__root.atom` → root layout
+  - [x] `__layout.atom` → nested layout
+  - [x] `[...rest].atom` → catch-all
+- [x] Implement `RouteParams` struct injected into screen context
+- [x] Implement `@outlet` directive — renders active child screen in layout
 - [ ] Implement `@navigate(path)` — programmatic navigation
-- [ ] Implement `@navigate.back()`, `@navigate.replace(path)`, `@navigate.forward()`
-- [ ] Implement navigation history stack
-- [ ] Implement `@loader` — data loading before screen renders (blocks on first load, background refresh)
-- [ ] Implement `@searchParams` — reactive URL search parameter binding
-- [ ] Implement parallel routes (named `@outlet(name:)` + `@sidebar/` file prefix convention)
-- [ ] Implement navigation guards (`#[forge_guard]` async fn returning `GuardResult`)
+- [x] Implement `@navigate.back()`, `@navigate.replace(path)`, `@navigate.forward()`
+- [x] Implement navigation history stack
+- [x] Implement `@loader` — data loading before screen renders (blocks on first load, background refresh)
+- [x] Implement `@searchParams` — reactive URL search parameter binding
+- [x] Implement parallel routes (named `@outlet(name:)` + `@sidebar/` file prefix convention)
+- [x] Implement navigation guards (`#[forge_guard]` async fn returning `GuardResult`)
 - [ ] Write router tests: all filename patterns, navigation, back/forward, params
 
 ---
 
 ## Phase 4 — Store Layer (P0)
 
-- [ ] Implement `#[forge_store("name")]` proc macro
-  - [ ] Generates `{Name}Store` struct with reactive field wrappers
+- [x] Implement `#[forge_store("name")]` proc macro
+  - [x] Generates `{Name}Store` struct with reactive field wrappers
   - [ ] Generates `{Name}StoreRef` for cross-store injection
-  - [ ] Registers store with global `StoreRegistry`
+  - [x] Registers store with global `StoreRegistry`
 - [ ] Implement `@store(name)` directive — injects store into template context
 - [ ] Implement getters: `pub fn foo(&self) -> T` — memoised, invalidated on state change
 - [ ] Implement actions: `pub fn / pub async fn` — mutates state, triggers re-render
-- [ ] Implement `persist = true` flag
-  - [ ] Serialise store to JSON on every mutation
-  - [ ] Write to platform app-data directory (`dirs` crate)
-  - [ ] Rehydrate on app startup before first render
+- [x] Implement `persist = true` flag
+  - [x] Serialise store to JSON on every mutation
+  - [x] Write to platform app-data directory (`dirs` crate)
+  - [x] Rehydrate on app startup before first render
 - [ ] Implement `#[inject_store]` field attribute for cross-store access (`Arc<OtherStore>`)
-- [ ] Implement store devtools API (used by Forge DevTools overlay — Phase 14)
-- [ ] Write store tests: state mutation, getter memo, persist round-trip, cross-store, async action
+- [x] Implement store devtools API (used by Forge DevTools overlay — Phase 14)
+- [x] Write store tests: state mutation, getter memo, persist round-trip, cross-store, async action
 
 ---
 
 ## Phase 5 — Query Layer (P0)
 
-- [ ] Implement `#[forge_query]` proc macro
-  - [ ] Wraps async fn in `QueryDef` with cache key derivation
-  - [ ] Registers with `QueryRegistry`
+- [x] Implement `#[forge_query]` proc macro
+  - [x] Wraps async fn in `QueryDef` with cache key derivation
+  - [x] Registers with `QueryRegistry`
 - [ ] Implement `#[forge_mutation]` proc macro
   - [ ] Wraps async fn in `MutationDef`
-  - [ ] `invalidates: [...]` triggers cache invalidation on success
+  - [x] `invalidates: [...]` triggers cache invalidation on success
 - [ ] Implement `@query(fn, args, as: name)` directive
   - [ ] Exposes `name.status` (`"loading"` | `"error"` | `"success"` | `"stale"`)
   - [ ] Exposes `name.data`, `name.error`, `name.is_fetching`
@@ -178,13 +178,13 @@
 
 ## Phase 7 — Lifecycle Hooks (P0)
 
-- [ ] Implement `@on_mount({ ... })` — fires after screen enters widget tree
-- [ ] Implement `@on_update(dep, { ... })` — fires when watched dependency changes
-- [ ] Implement `@on_unmount({ ... })` — fires before screen leaves widget tree
-- [ ] Implement `LifecycleManager` — coordinates hook execution with render cycle
+- [x] Implement `@on_mount({ ... })` — fires after screen enters widget tree
+- [x] Implement `@on_update(dep, { ... })` — fires when watched dependency changes
+- [x] Implement `@on_unmount({ ... })` — fires before screen leaves widget tree
+- [x] Implement `LifecycleManager` — coordinates hook execution with render cycle
 - [ ] Ensure hooks execute after first paint (non-blocking mount)
-- [ ] Implement cleanup: `@on_unmount` always runs even on navigation error
-- [ ] Write lifecycle tests: mount order, update re-runs, unmount cleanup, async hooks
+- [x] Implement cleanup: `@on_unmount` always runs even on navigation error
+- [x] Write lifecycle tests: mount order, update re-runs, unmount cleanup, async hooks
 
 ---
 
@@ -291,20 +291,20 @@
 
 ## Phase 10 — Form Validation (P0)
 
-- [ ] Create `forge-forms` crate
+- [x] Create `forge-forms` crate
 - [ ] Implement `#[forge_form]` proc macro
-  - [ ] Generates `{Name}FormState` with per-field `FieldState<T>` (value, error, touched, dirty)
-  - [ ] Generates form-level `is_valid`, `is_submitting`, `errors: HashMap<&str, String>`
+  - [x] Generates `{Name}FormState` with per-field `FieldState<T>` (value, error, touched, dirty)
+  - [x] Generates form-level `is_valid`, `is_submitting`, `errors: HashMap<&str, String>`
   - [ ] Generates `submit(async_fn)` method
-- [ ] Implement built-in validators (derive attributes):
-  - [ ] `required`, `min_length`, `max_length`, `min`, `max`
-  - [ ] `email` (regex), `url`, `numeric`, `alpha`
-  - [ ] `matches = "other_field"` — cross-field equality
-  - [ ] `one_of = [...]` — enum-style
+- [x] Implement built-in validators (derive attributes):
+  - [x] `required`, `min_length`, `max_length`, `min`, `max`
+  - [x] `email` (regex), `url`, `numeric`, `alpha`
+  - [x] `matches = "other_field"` — cross-field equality
+  - [x] `one_of = [...]` — enum-style
   - [ ] `unique_in = "table.column"` — async DB check
-  - [ ] `custom = "fn_name"` — `#[forge_validator]` async fn
-- [ ] Implement validation trigger: per-field on blur, all fields on submit
-- [ ] Implement async validator debounce (300 ms default, configurable)
+  - [x] `custom = "fn_name"` — `#[forge_validator]` async fn
+- [x] Implement validation trigger: per-field on blur, all fields on submit
+- [x] Implement async validator debounce (300 ms default, configurable)
 - [ ] Implement `@form(FormStruct, as: name)` directive — injects form state into scope
 - [ ] Implement `@bind(value: form.field.value)` integration with input components
 - [ ] Write form tests: sync validation, async validation, cross-field, submit lifecycle
@@ -347,14 +347,14 @@
 
 ## Phase 13 — Error Boundaries (P0)
 
-- [ ] Implement `@catch(as: error)` directive
-  - [ ] Wraps subtree in a panic-catching render boundary
-  - [ ] On `RenderError` or Rust panic: shows `@fill(fallback)` content
-  - [ ] Exposes `error.message`, `error.stack`, `error.reset()`
-  - [ ] `error.reset()` re-renders subtree from scratch
-- [ ] Implement error propagation: inner `@catch` receives error first; if unhandled, outer `@catch` catches
-- [ ] Implement top-level implicit error boundary (prevents full app crash)
-- [ ] Write error boundary tests: panic recovery, reset, nested boundaries, propagation
+- [x] Implement `@catch(as: error)` directive
+  - [x] Wraps subtree in a panic-catching render boundary
+  - [x] On `RenderError` or Rust panic: shows `@fill(fallback)` content
+  - [x] Exposes `error.message`, `error.stack`, `error.reset()`
+  - [x] `error.reset()` re-renders subtree from scratch
+- [x] Implement error propagation: inner `@catch` receives error first; if unhandled, outer `@catch` catches
+- [x] Implement top-level implicit error boundary (prevents full app crash)
+- [x] Write error boundary tests: panic recovery, reset, nested boundaries, propagation
 
 ---
 
@@ -391,13 +391,13 @@
 
 ## Phase 15 — Testing Infrastructure — `forge-test` (P0)
 
-- [ ] Implement `TestDatabase` — in-memory SQLite with auto-migration from schema
+- [x] Implement `TestDatabase` — in-memory SQLite with auto-migration from schema
 - [ ] Implement `#[forge_test]` attribute macro — sets up TestDatabase + runtime for async tests
-- [ ] Implement component render test helper: `render_component("path", json!({ ... })) → WidgetTree`
-- [ ] Implement `assert_widget!` macro: assert widget tree structure
-- [ ] Implement snapshot testing: `assert_snapshot!(widget_tree)` → `insta`-style approval files
-- [ ] Implement `#[forge_e2e]` attribute macro — spins up full app window in headless mode
-- [ ] Implement E2E interaction helpers: `app.click(selector)`, `app.type_text(selector, text)`, `app.wait_for(selector)`
+- [x] Implement component render test helper: `render_component("path", json!({ ... })) → WidgetTree`
+- [x] Implement `assert_widget!` macro: assert widget tree structure
+- [x] Implement snapshot testing: `assert_snapshot!(widget_tree)` → `insta`-style approval files
+- [x] Implement `#[forge_e2e]` attribute macro — spins up full app window in headless mode
+- [x] Implement E2E interaction helpers: `app.click(selector)`, `app.type_text(selector, text)`, `app.wait_for(selector)`
 - [ ] Implement E2E screenshot diffing
 - [ ] Write `forge-test` documentation with examples for each test type
 
