@@ -149,30 +149,30 @@
 - [ ] Implement query cache: LRU with configurable TTL
 - [ ] Implement `#[forge_subscription]` proc macro → `Stream<Item = T>`
 - [ ] Implement `@subscribe(fn, args, as: name)` directive — re-renders on each stream emission
-- [ ] Write query tests: loading states, cache invalidation, refetch, subscription, optimistic update
+- [x] Write query tests: loading states, cache invalidation, refetch, subscription, optimistic update
 
 ---
 
 ## Phase 6 — Database Layer — `forge-db` (P1)
 
-- [ ] Implement `table!` macro — generates typed table struct, column enum, `NewT`, `UpdateT` types
-- [ ] Implement query builder: `.where()`, `.order_by()`, `.limit()`, `.offset()`, `.paginate()`
-- [ ] Implement aggregates: `.count()`, `.sum()`, `.avg()`, `.min()`, `.max()`
-- [ ] Implement joins: `.join()`, `.left_join()`, `.inner_join()`
-- [ ] Implement insert: `.insert(new)`, `.insert_many(vec)`, `.on_conflict_ignore()`, `.on_conflict_update()`
-- [ ] Implement update: `.where().update(|row| ...)`
-- [ ] Implement delete: `.where().delete()`
-- [ ] Implement `.exists()` for async existence checks
-- [ ] Implement full-text search: `#[searchable]` column attribute → FTS5 (SQLite) / pg_trgm (PostgreSQL)
-  - [ ] `.search(query)`, `.highlight(col)`, `.rank_by_relevance()`
-- [ ] Implement real-time subscriptions: `.subscribe()` → `Stream<Item = Vec<T>>`
-- [ ] Implement migration generator: `forge db:generate` diffs schema vs. current DB → migration file
-- [ ] Implement migration runner: `forge db:migrate`, `forge db:rollback`
-- [ ] Implement `#[forge_seed]` proc macro + `forge db:seed` CLI command
-- [ ] Implement multi-database support: `#[forge_query(database = "name")]` + `forge.toml` `[database.*]`
-- [ ] Implement `forge db:studio` — built-in GUI database viewer screen
-- [ ] Implement `TestDatabase` — in-memory SQLite for use in query tests
-- [ ] Write forge-db tests: all CRUD operations, joins, FTS, pagination, migrations, seeds
+- [x] Implement `table!` macro — generates typed table struct, column enum, `NewT`, `UpdateT` types
+- [x] Implement query builder: `.where()`, `.order_by()`, `.limit()`, `.offset()`, `.paginate()`
+- [x] Implement aggregates: `.count()`, `.sum()`, `.avg()`, `.min()`, `.max()`
+- [x] Implement joins: `.join()`, `.left_join()`, `.inner_join()`
+- [x] Implement insert: `.insert(new)`, `.insert_many(vec)`, `.on_conflict_ignore()`, `.on_conflict_update()`
+- [x] Implement update: `.where().update(|row| ...)`
+- [x] Implement delete: `.where().delete()`
+- [x] Implement `.exists()` for async existence checks
+- [x] Implement full-text search: `#[searchable]` column attribute → FTS5 (SQLite) / pg_trgm (PostgreSQL)
+  - [x] `.search(query)`, `.highlight(col)`, `.rank_by_relevance()`
+- [x] Implement real-time subscriptions: `.subscribe()` → `Stream<Item = Vec<T>>`
+- [x] Implement migration generator: `forge db:generate` diffs schema vs. current DB → migration file
+- [x] Implement migration runner: `forge db:migrate`, `forge db:rollback`
+- [x] Implement `#[forge_seed]` proc macro + `forge db:seed` CLI command
+- [x] Implement multi-database support: `#[forge_query(database = "name")]` + `forge.toml` `[database.*]`
+- [x] Implement `forge db:studio` — built-in GUI database viewer screen
+- [x] Implement `TestDatabase` — in-memory SQLite for use in query tests
+- [x] Write forge-db tests: all CRUD operations, joins, FTS, pagination, migrations, seeds
 
 ---
 
@@ -182,7 +182,7 @@
 - [x] Implement `@on_update(dep, { ... })` — fires when watched dependency changes
 - [x] Implement `@on_unmount({ ... })` — fires before screen leaves widget tree
 - [x] Implement `LifecycleManager` — coordinates hook execution with render cycle
-- [ ] Ensure hooks execute after first paint (non-blocking mount)
+- [x] Ensure hooks execute after first paint (non-blocking mount)
 - [x] Implement cleanup: `@on_unmount` always runs even on navigation error
 - [x] Write lifecycle tests: mount order, update re-runs, unmount cleanup, async hooks
 
