@@ -106,7 +106,7 @@
 - [x] Implement `@searchParams` — reactive URL search parameter binding
 - [x] Implement parallel routes (named `@outlet(name:)` + `@sidebar/` file prefix convention)
 - [x] Implement navigation guards (`#[forge_guard]` async fn returning `GuardResult`)
-- [ ] Write router tests: all filename patterns, navigation, back/forward, params
+- [x] Write router tests: all filename patterns, navigation, back/forward, params
 
 ---
 
@@ -114,16 +114,16 @@
 
 - [x] Implement `#[forge_store("name")]` proc macro
   - [x] Generates `{Name}Store` struct with reactive field wrappers
-  - [ ] Generates `{Name}StoreRef` for cross-store injection
+  - [x] Generates `{Name}StoreRef` for cross-store injection
   - [x] Registers store with global `StoreRegistry`
-- [ ] Implement `@store(name)` directive — injects store into template context
-- [ ] Implement getters: `pub fn foo(&self) -> T` — memoised, invalidated on state change
-- [ ] Implement actions: `pub fn / pub async fn` — mutates state, triggers re-render
+- [x] Implement `@store(name)` directive — injects store into template context
+- [x] Implement getters: `pub fn foo(&self) -> T` — memoised, invalidated on state change
+- [x] Implement actions: `pub fn / pub async fn` — mutates state, triggers re-render
 - [x] Implement `persist = true` flag
   - [x] Serialise store to JSON on every mutation
   - [x] Write to platform app-data directory (`dirs` crate)
   - [x] Rehydrate on app startup before first render
-- [ ] Implement `#[inject_store]` field attribute for cross-store access (`Arc<OtherStore>`)
+- [x] Implement `#[inject_store]` field attribute for cross-store access (`Arc<OtherStore>`)
 - [x] Implement store devtools API (used by Forge DevTools overlay — Phase 14)
 - [x] Write store tests: state mutation, getter memo, persist round-trip, cross-store, async action
 
