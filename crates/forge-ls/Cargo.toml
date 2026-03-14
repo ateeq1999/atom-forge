@@ -1,0 +1,24 @@
+[package]
+name = "forge-ls"
+description = "Language Server for .atom files"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[[bin]]
+name = "forge-ls"
+path = "src/main.rs"
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tower-lsp = "0.20"
+log = "0.4"
+env_logger = "0.11"
+
+[dev-dependencies]

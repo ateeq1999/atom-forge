@@ -10,6 +10,7 @@ members = [
     "crates/forge-animate",
     "crates/forge-forms",
     "crates/forge-test",
+    "crates/forge-ls",
 ]
 
 [workspace.package]
