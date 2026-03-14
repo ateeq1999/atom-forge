@@ -2,12 +2,11 @@
 
 pub mod migrate;
 pub mod query;
+pub mod query_tests;
 pub mod schema;
-pub mod search;
 pub mod seeds;
 
 pub use migrate::{Migration, MigrationRunner, MigrationStatus};
-pub use query::QueryBuilder;
+pub use query::{QueryBuilder, QueryResult};
 pub use schema::{Column, ColumnType, Table};
-pub use search::{FullTextSearch, RankBy};
 pub use seeds::{Seed, SeedRunner};
