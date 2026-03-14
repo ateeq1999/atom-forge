@@ -15,5 +15,6 @@ notify.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 regex = "1.10"
+urlencoding = "2.1"
 
 [dev-dependencies]

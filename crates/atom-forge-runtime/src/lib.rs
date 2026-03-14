@@ -6,8 +6,14 @@ pub mod signals;
 pub mod renderer;
 pub mod theme;
 pub mod tokens;
+pub mod store;
+pub mod query;
+pub mod lifecycle;
 
 pub use widget::{Widget, WidgetTree};
 pub use signals::{Signal, Computed, Effect};
 pub use theme::{Theme, ThemeColors};
 pub use tokens::TokenResolver;
+pub use store::{StoreRegistry, Store, PersistedStore, StoreDevtools};
+pub use query::{QueryRegistry, Query, Mutation, QueryCache};
+pub use lifecycle::{LifecycleManager, LifecycleHook};
