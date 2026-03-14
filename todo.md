@@ -8,12 +8,12 @@
 ## Phase 0 — Repository Bootstrap
 
 - [ ] Create `atom-forge` GitHub organisation
-- [ ] Scaffold workspace `Cargo.toml` with all member crates
-- [ ] Create `forge.toml` schema (JSON Schema + Rust serde struct)
-- [ ] Set up CI (GitHub Actions): `cargo check`, `cargo test`, `cargo clippy`, `cargo fmt --check`
+- [x] Scaffold workspace `Cargo.toml` with all member crates
+- [x] Create `forge.toml` schema (JSON Schema + Rust serde struct)
+- [x] Set up CI (GitHub Actions): `cargo check`, `cargo test`, `cargo clippy`, `cargo fmt --check`
 - [ ] Set up code coverage reporting (cargo-llvm-cov → codecov)
 - [ ] Configure Dependabot for crate and action updates
-- [ ] Write `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
+- [x] Write `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
 - [ ] Publish workspace to crates.io (dry run passes clean before any real publish)
 
 ---
@@ -24,12 +24,12 @@
 
 ### 1.1 Wrapper crate (`atom-forge-templates`)
 
-- [ ] Add `atom-engine = { version = "5", features = ["async", "parallel"] }` to `Cargo.toml`
-- [ ] Create `AtomTemplateEngine` — thin wrapper around `atom_engine::Atom`
-- [ ] Expose `add_disk(dir)`, `add_raw(name, src)`, `render(name, ctx)`, `render_async(name, ctx)`
+- [x] Add `atom-engine = { version = "5", features = ["async", "parallel"] }` to `Cargo.toml`
+- [x] Create `AtomTemplateEngine` — thin wrapper around `atom_engine::Atom`
+- [x] Expose `add_disk(dir)`, `add_raw(name, src)`, `render(name, ctx)`, `render_async(name, ctx)`
 - [ ] Wire Atom Engine's `full_reload()` to the dev-mode file watcher
-- [ ] Register forge-specific global functions (route helpers, store access stubs) via `engine.tera.register_function`
-- [ ] Register forge-specific filters (`currency`, `file_size`, `time_ago`) via `engine.tera.register_filter`
+- [x] Register forge-specific global functions (route helpers, store access stubs) via `engine.tera.register_function`
+- [x] Register forge-specific filters (`currency`, `file_size`, `time_ago`) via `engine.tera.register_filter`
 - [ ] Write snapshot tests: every built-in Atom Engine directive renders correctly through the wrapper
 - [ ] Write snapshot tests: forge-specific filters produce expected output
 - [ ] Confirm `atom-engine`'s `parallel` feature works for multi-screen pre-renders
