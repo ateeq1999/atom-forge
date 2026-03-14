@@ -232,6 +232,142 @@ pub enum WindowEventType {
     Move { x: i32, y: i32 },
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_window_config_default() {
+        let config = WindowConfig::default();
+        assert_eq!(config.title, "Atom Forge");
+        assert_eq!(config.width, 800);
+        assert_eq!(config.height, 600);
+        assert!(config.resizable);
+        assert!(config.decorations);
+    }
+
+    #[test]
+    fn test_window_config_builder() {
+        let config = WindowConfig::new()
+            .title("My App")
+            .size(1024, 768)
+            .position(100, 200)
+            .resizable(false)
+            .always_on_top(true);
+
+        assert_eq!(config.title, "My App");
+        assert_eq!(config.width, 1024);
+        assert_eq!(config.height, 768);
+        assert_eq!(config.x, Some(100));
+        assert_eq!(config.y, Some(200));
+        assert!(!config.resizable);
+        assert!(config.always_on_top);
+    }
+
+    #[test]
+    fn test_window_manager_creation() {
+        let manager = WindowManager::new();
+        assert!(manager.windows.is_empty());
+    }
+
+    #[test]
+    fn test_window_manager_open_window() {
+        let mut manager = WindowManager::new();
+
+        let config = WindowConfig::new().title("Test");
+        let id = manager.open_window(config);
+
+        assert!(!id.is_empty());
+        assert!(manager.windows.contains_key(&id));
+    }
+
+    #[test]
+    fn test_window_manager_close_window() {
+        let mut manager = WindowManager::new();
+
+        let config = WindowConfig::new();
+        let id = manager.open_window(config);
+
+        let closed = manager.close_window(&id);
+        assert!(closed);
+        assert!(!manager.windows.contains_key(&id));
+    }
+
+    #[test]
+    fn test_window_manager_focus_window() {
+        let mut manager = WindowManager::new();
+
+        let id1 = manager.open_window(WindowConfig::new().title("Window1"));
+        let id2 = manager.open_window(WindowConfig::new().title("Window2"));
+
+        manager.focus_window(&id1);
+
+        let win1 = manager.get_window(&id1).unwrap();
+        let win2 = manager.get_window(&id2).unwrap();
+
+        assert!(win1.is_focused);
+        assert!(!win2.is_focused);
+    }
+
+    #[test]
+    fn test_window_manager_list_windows() {
+        let mut manager = WindowManager::new();
+
+        manager.open_window(WindowConfig::new().title("Window1"));
+        manager.open_window(WindowConfig::new().title("Window2"));
+
+        let windows = manager.list_windows();
+        assert_eq!(windows.len(), 2);
+    }
+
+    #[test]
+    fn test_system_tray_builder() {
+        let tray = SystemTray::new()
+            .icon("/path/to/icon.png")
+            .tooltip("My App")
+            .menu_item("show", "Show Window")
+            .menu_item("quit", "Quit")
+            .divider();
+
+        assert_eq!(tray.icon_path, Some("/path/to/icon.png".to_string()));
+        assert_eq!(tray.tooltip, Some("My App".to_string()));
+        assert_eq!(tray.menu.len(), 3);
+    }
+
+    #[test]
+    fn test_system_tray_menu_items() {
+        let tray = SystemTray::new()
+            .menu_item("item1", "Item 1")
+            .menu_item("item2", "Item 2");
+
+        assert_eq!(tray.menu[0].label, "Item 1");
+        assert_eq!(tray.menu[1].label, "Item 2");
+    }
+
+    #[test]
+    fn test_window_event_types() {
+        let focus = WindowEventType::Focus;
+        let blur = WindowEventType::Blur;
+        let close = WindowEventType::Close;
+        let resize = WindowEventType::Resize {
+            width: 800,
+            height: 600,
+        };
+        let _move = WindowEventType::Move { x: 100, y: 200 };
+
+        assert!(matches!(focus, WindowEventType::Focus));
+        assert!(matches!(blur, WindowEventType::Blur));
+        assert!(matches!(close, WindowEventType::Close));
+        assert!(matches!(
+            resize,
+            WindowEventType::Resize {
+                width: 800,
+                height: 600
+            }
+        ));
+    }
+}
+
 pub mod exports {
     pub use super::{
         SystemTray, TrayMenuItem, WindowConfig, WindowEvent, WindowEventType, WindowInfo,

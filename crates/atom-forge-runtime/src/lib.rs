@@ -9,9 +9,11 @@ pub mod plugin;
 pub mod renderer;
 pub mod signals;
 pub mod store;
+pub mod tasks;
 pub mod theme;
 pub mod tokens;
 pub mod widget;
+pub mod window;
 
 pub use store::{
     InMemoryStore, PersistedStore, Persister, Store, StoreBuilder, StoreDevtools, StoreRegistry,

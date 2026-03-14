@@ -1,10 +1,12 @@
 //! Background Tasks - Long-running background work
 
+use std::collections::HashMap;
+use std::future::Future;
 use std::sync::Arc;
 use tokio::sync::{mpsc, RwLock};
 use std::time::Duration;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TaskStatus {
     Idle,
     Running,
@@ -14,6 +16,7 @@ pub enum TaskStatus {
     Paused,
 }
 
+#[derive(Debug, Clone)]
 pub struct Task<T = ()> {
     pub id: String,
     pub name: String,
@@ -140,11 +143,12 @@ impl TaskQueue {
             t.insert(task_id.clone(), token);
         }
         
+        let task_id_for_spawn = task_id.clone();
         tokio::spawn(async move {
             let result = task_fn(reporter).await;
             
             let mut tasks = tasks.write().await;
-            if let Some(task) = tasks.get_mut(&task_id) {
+            if let Some(task) = tasks.get_mut(&task_id_for_spawn) {
                 match result {
                     Ok(()) => task.complete(()),
                     Err(e) => task.fail(&e),
@@ -152,7 +156,7 @@ impl TaskQueue {
             }
             
             let mut tokens = tokens.write().await;
-            tokens.remove(&task_id);
+            tokens.remove(&task_id_for_spawn);
         });
         
         task_id
@@ -225,8 +229,163 @@ impl TaskProgressReporter {
     }
 }
 
-use std::collections::HashMap;
-use std::future::Future;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_task_creation() {
+        let task: Task = Task::new("test_task");
+        assert_eq!(task.name, "test_task");
+        assert_eq!(task.status, TaskStatus::Idle);
+        assert_eq!(task.progress, 0.0);
+    }
+
+    #[test]
+    fn test_task_set_progress() {
+        let mut task: Task = Task::new("test");
+        task.set_progress(0.5, "Halfway done");
+        assert_eq!(task.progress, 0.5);
+        assert_eq!(task.message, "Halfway done");
+    }
+
+    #[test]
+    fn test_task_progress_clamped() {
+        let mut task: Task = Task::new("test");
+        task.set_progress(1.5, "Too high");
+        assert_eq!(task.progress, 1.0);
+        
+        task.set_progress(-0.5, "Negative");
+        assert_eq!(task.progress, 0.0);
+    }
+
+    #[test]
+    fn test_task_complete() {
+        let mut task: Task<()> = Task::new("test");
+        task.complete(());
+        assert_eq!(task.status, TaskStatus::Completed);
+        assert_eq!(task.progress, 1.0);
+        assert_eq!(task.result, Some(()));
+    }
+
+    #[test]
+    fn test_task_fail() {
+        let mut task: Task<()> = Task::new("test");
+        task.fail("Something went wrong");
+        assert_eq!(task.status, TaskStatus::Error);
+        assert_eq!(task.error, Some("Something went wrong".to_string()));
+    }
+
+    #[test]
+    fn test_task_cancel() {
+        let mut task: Task = Task::new("test");
+        task.cancel();
+        assert_eq!(task.status, TaskStatus::Cancelled);
+    }
+
+    #[test]
+    fn test_task_pause_resume() {
+        let mut task: Task = Task::new("test");
+        task.pause();
+        assert_eq!(task.status, TaskStatus::Paused);
+        
+        task.resume();
+        assert_eq!(task.status, TaskStatus::Running);
+    }
+
+    #[test]
+    fn test_task_is_running() {
+        let mut task: Task = Task::new("test");
+        assert!(!task.is_running());
+        
+        task.status = TaskStatus::Running;
+        assert!(task.is_running());
+    }
+
+    #[test]
+    fn test_cancellation_token() {
+        let token = CancellationToken::new();
+        assert!(!token.is_cancelled());
+        
+        token.cancel();
+        assert!(token.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_creation() {
+        let queue = TaskQueue::new(3);
+        assert_eq!(queue.running_count().await, 0);
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_spawn() {
+        let queue = TaskQueue::new(3);
+        
+        let task_id = queue.spawn("test_task", |_reporter| async {
+            Ok(())
+        }).await;
+        
+        assert!(!task_id.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_get_task() {
+        let queue = TaskQueue::new(3);
+        
+        let task_id = queue.spawn("test_task", |_reporter| async move {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            Ok(())
+        }).await;
+        
+        let task = queue.get_task(&task_id).await;
+        assert!(task.is_some());
+        assert_eq!(task.unwrap().name, "test_task");
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_list_tasks() {
+        let queue = TaskQueue::new(3);
+        
+        queue.spawn("task1", |_r| async move { Ok(()) }).await;
+        queue.spawn("task2", |_r| async move { Ok(()) }).await;
+        
+        let tasks = queue.list_tasks().await;
+        assert_eq!(tasks.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_cancel() {
+        let queue = TaskQueue::new(3);
+        
+        let task_id = queue.spawn("cancellable_task", |reporter| async move {
+            while !reporter.is_cancelled() {
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+            }
+            Ok(())
+        }).await;
+        
+        let cancelled = queue.cancel(&task_id).await;
+        assert!(cancelled);
+        
+        let task = queue.get_task(&task_id).await.unwrap();
+        assert_eq!(task.status, TaskStatus::Cancelled);
+    }
+
+    #[tokio::test]
+    async fn test_task_queue_pause_resume() {
+        let queue = TaskQueue::new(3);
+        
+        let task_id = queue.spawn("pausable_task", |_r| async move { Ok(()) }).await;
+        
+        queue.pause(&task_id).await;
+        let task = queue.get_task(&task_id).await.unwrap();
+        assert_eq!(task.status, TaskStatus::Paused);
+        
+        queue.resume(&task_id).await;
+        let task = queue.get_task(&task_id).await.unwrap();
+        assert_eq!(task.status, TaskStatus::Running);
+    }
+}
 
 pub mod exports {
     pub use super::{Task, TaskQueue, TaskStatus, TaskProgressReporter, CancellationToken};
