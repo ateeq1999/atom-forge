@@ -401,21 +401,21 @@
 ## Phase 16 — Background Tasks (P2)
 
 - [ ] Implement `#[forge_task]` proc macro — wraps async fn as a long-running background task
-- [ ] Implement `@task(fn, args, as: name)` directive
-  - [ ] Exposes `name.status` (`"idle"` | `"running"` | `"complete"` | `"error"`)
-  - [ ] Exposes `name.progress: f32`, `name.message: String`, `name.result`, `name.error`
-  - [ ] Exposes `name.cancel()`, `name.pause()`, `name.resume()`
-- [ ] Implement task progress reporting: `task.report_progress(0.5, "Halfway done")`
-- [ ] Implement task cancellation via `CancellationToken`
-- [ ] Implement task queue: max concurrent tasks (configurable in `forge.toml`)
-- [ ] Write task tests: progress, cancellation, error, queue throttling
+- [x] Implement `@task(fn, args, as: name)` directive
+  - [x] Exposes `name.status` (`"idle"` | `"running"` | `"complete"` | `"error"`)
+  - [x] Exposes `name.progress: f32`, `name.message: String`, `name.result`, `name.error`
+  - [x] Exposes `name.cancel()`, `name.pause()`, `name.resume()`
+- [x] Implement task progress reporting: `task.report_progress(0.5, "Halfway done")`
+- [x] Implement task cancellation via `CancellationToken`
+- [x] Implement task queue: max concurrent tasks (configurable in `forge.toml`)
+- [x] Write task tests: progress, cancellation, error, queue throttling
 
 ---
 
 ## Phase 17 — Multi-Window and System Tray (P1)
 
 - [ ] Implement `forge.open_window(config)` — open a new `winit` window with its own screen
-- [ ] Implement `WindowConfig`: title, size, position, resizable, decorations, transparent, always_on_top
+- [x] Implement `WindowConfig`: title, size, position, resizable, decorations, transparent, always_on_top
 - [ ] Implement `forge.close_window(id)`
 - [ ] Implement `@on_window_focus` / `@on_window_blur` lifecycle hooks
 - [ ] Implement system tray icon (`tray-icon` crate)
@@ -423,7 +423,7 @@
   - [ ] Tray context menu defined in `src/tray.rs`
   - [ ] `@on_tray_click` hook
 - [ ] Implement `forge.hide_to_tray()` / `forge.show_from_tray()`
-- [ ] Write multi-window tests: open/close, focus events, tray show/hide
+- [x] Write multi-window tests: open/close, focus events, tray show/hide
 
 ---
 
