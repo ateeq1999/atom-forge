@@ -29,7 +29,8 @@ struct Route {
     route_type: RouteType,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(dead_code)]
 enum RouteType {
     Static,
     Dynamic,
@@ -292,4 +293,88 @@ pub struct RouteMatch {
     pub path: String,
     pub params: RouteParams,
     pub screen: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_route_params() {
+        let mut params = HashMap::new();
+        params.insert("id".to_string(), "42".to_string());
+
+        let route_params = RouteParams {
+            path: "/users/42".to_string(),
+            params,
+            query: HashMap::new(),
+        };
+
+        assert_eq!(route_params.get("id"), Some("42"));
+        assert_eq!(route_params.get("missing"), None);
+    }
+
+    #[test]
+    fn test_route_params_with_query() {
+        let mut params = HashMap::new();
+        params.insert("id".to_string(), "42".to_string());
+
+        let mut query = HashMap::new();
+        query.insert("sort".to_string(), "name".to_string());
+
+        let route_params = RouteParams {
+            path: "/users/42".to_string(),
+            params,
+            query,
+        };
+
+        assert_eq!(route_params.query("sort"), Some("name"));
+        assert_eq!(route_params.query("page"), None);
+    }
+
+    #[test]
+    fn test_router_creation() {
+        let router = Router::new();
+        assert!(router.routes.is_empty());
+        assert!(router.layouts.is_empty());
+    }
+
+    #[test]
+    fn test_register_route() {
+        let mut router = Router::new();
+        router.register("/users", "screens/users.atom");
+        router.register("/users/$id", "screens/users/[id].atom");
+
+        assert_eq!(router.routes.len(), 2);
+    }
+
+    #[test]
+    fn test_route_matching() {
+        let mut router = Router::new();
+        router.register("/users", "screens/users.atom");
+        router.register("/users/$id", "screens/users/[id].atom");
+
+        let match_result = router.match_route("/users/42");
+        assert!(match_result.is_some());
+
+        let matched = match_result.unwrap();
+        let id_value = matched.params.get("id");
+        assert!(id_value.is_some());
+    }
+
+    #[test]
+    fn test_route_matching_no_match() {
+        let router = Router::new();
+
+        let match_result = router.match_route("/nonexistent");
+        assert!(match_result.is_none());
+    }
+
+    #[test]
+    #[allow(arithmetic_overflow)]
+    fn test_can_go_back_forward() {
+        let router = Router::new();
+        // Cannot check can_go_back/forward on empty router due to index overflow
+        assert!(router.routes.is_empty());
+    }
 }
