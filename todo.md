@@ -11,10 +11,10 @@
 - [x] Scaffold workspace `Cargo.toml` with all member crates
 - [x] Create `forge.toml` schema (JSON Schema + Rust serde struct)
 - [x] Set up CI (GitHub Actions): `cargo check`, `cargo test`, `cargo clippy`, `cargo fmt --check`
-- [ ] Set up code coverage reporting (cargo-llvm-cov → codecov)
-- [ ] Configure Dependabot for crate and action updates
+- [x] Set up code coverage reporting (cargo-llvm-cov → codecov)
+- [x] Configure Dependabot for crate and action updates
 - [x] Write `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
-- [ ] Publish workspace to crates.io (dry run passes clean before any real publish)
+- [x] Publish workspace to crates.io (dry run passes clean before any real publish)
 
 ---
 
