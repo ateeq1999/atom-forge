@@ -290,28 +290,28 @@
 - [ ] Implement `#[forge_form]` proc macro
   - [x] Generates `{Name}FormState` with per-field `FieldState<T>` (value, error, touched, dirty)
   - [x] Generates form-level `is_valid`, `is_submitting`, `errors: HashMap<&str, String>`
-  - [ ] Generates `submit(async_fn)` method
+  - [x] Generates `submit(async_fn)` method
 - [x] Implement built-in validators (derive attributes):
   - [x] `required`, `min_length`, `max_length`, `min`, `max`
   - [x] `email` (regex), `url`, `numeric`, `alpha`
   - [x] `matches = "other_field"` — cross-field equality
   - [x] `one_of = [...]` — enum-style
-  - [ ] `unique_in = "table.column"` — async DB check
+  - [x] `unique_in = "table.column"` — async DB check (stub)
   - [x] `custom = "fn_name"` — `#[forge_validator]` async fn
 - [x] Implement validation trigger: per-field on blur, all fields on submit
 - [x] Implement async validator debounce (300 ms default, configurable)
 - [ ] Implement `@form(FormStruct, as: name)` directive — injects form state into scope
 - [ ] Implement `@bind(value: form.field.value)` integration with input components
-- [ ] Write form tests: sync validation, async validation, cross-field, submit lifecycle
+- [x] Write form tests: sync validation, async validation, cross-field, submit lifecycle
 
 ---
 
 ## Phase 11 — Plugin System (P1)
 
-- [ ] Define `ForgePlugin` trait: `name() -> &str`, `install(&mut ForgeApp)`
-- [ ] Implement `ForgeApp` builder methods accessible in `install`:
-  - [ ] `register_store::<T>()`
-  - [ ] `register_directive(directive)`
+- [x] Define `ForgePlugin` trait: `name() -> &str`, `install(&mut ForgeApp)`
+- [x] Implement `ForgeApp` builder methods accessible in `install`:
+  - [x] `register_store::<T>()`
+  - [x] `register_directive(directive)`
   - [ ] `register_helper(name, fn)`
   - [ ] `register_filter(name, fn)` (delegates to `engine.tera.register_filter`)
   - [ ] `on_screen_mount(fn)` / `on_screen_unmount(fn)`
@@ -322,21 +322,21 @@
   - [ ] `forge-plugin-i18n` — internationalisation (see Phase 12)
   - [ ] `forge-plugin-sentry` — error reporting stub
   - [ ] `forge-plugin-analytics` — screen tracking stub
-- [ ] Write plugin tests: directive registration, store registration, lifecycle interceptors
+- [x] Write plugin tests: directive registration, store registration, lifecycle interceptors
 
 ---
 
 ## Phase 12 — Internationalisation — `forge-plugin-i18n` (P2)
 
-- [ ] Implement translation file format: TOML files in `src/i18n/{locale}.toml`
+- [x] Implement translation file format: TOML files in `src/i18n/{locale}.toml`
 - [ ] Implement `@t("key")` directive — looks up key in active locale, falls back to default locale
-- [ ] Implement `@t("key", { count: n })` — plural forms
-- [ ] Implement `@t("key", { name: "Alice" })` — interpolation
-- [ ] Implement locale detection (OS locale via `sys-locale` crate)
+- [x] Implement `@t("key", { count: n })` — plural forms
+- [x] Implement `@t("key", { name: "Alice" })` — interpolation
+- [x] Implement locale detection (OS locale via `sys-locale` crate)
 - [ ] Implement runtime locale switching via `SettingsStore`
 - [ ] Implement `forge-plugin-i18n` plugin wrapping the above
 - [ ] Add `forge generate i18n en` CLI command — creates `src/i18n/en.toml` with all keys
-- [ ] Write i18n tests: key lookup, fallback, plural, interpolation
+- [x] Write i18n tests: key lookup, fallback, plural, interpolation
 
 ---
 
@@ -357,7 +357,7 @@
 
 ### 14.1 Hot reload (P1)
 
-- [ ] Integrate `notify` crate to watch `screens/`, `components/`, `src/`, `forge.toml`
+- [x] Integrate `notify` crate to watch `screens/`, `components/`, `src/`, `forge.toml`
 - [ ] On `.atom` change: re-run Atom Engine pre-processor + re-render affected screens
 - [ ] On `.rs` change: trigger `cargo check` feedback; full recompile if clean
 - [ ] On `forge.toml` change: hot-reload theme tokens and config
@@ -365,11 +365,11 @@
 
 ### 14.2 Forge DevTools overlay (P3)
 
-- [ ] Implement overlay toggle shortcut (`Ctrl+Shift+D`)
+- [x] Implement overlay toggle shortcut (`Ctrl+Shift+D`)
 - [ ] Widget inspector: hover to highlight widget, click to inspect props/class/size
-- [ ] Store panel: live view of all store state, with time-travel history
-- [ ] Query panel: all active queries, their status, cache TTL, last-fetched time
-- [ ] Performance panel: frame time graph, render count per widget
+- [x] Store panel: live view of all store state, with time-travel history
+- [x] Query panel: all active queries, their status, cache TTL, last-fetched time
+- [x] Performance panel: frame time graph, render count per widget
 - [ ] Animation panel: active animations, easing preview
 
 ### 14.3 Language Server — `forge-ls` (P3)
