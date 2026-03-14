@@ -67,4 +67,36 @@ mod tests {
         let ctx = Value::Object(serde_json::Map::new());
         assert!(engine.render("nonexistent.atom", ctx).is_err());
     }
+
+    #[test]
+    fn test_add_raw_template() {
+        let mut engine = AtomTemplateEngine::new();
+        engine.add_raw("test.atom", "Hello {{ name }}!");
+        
+        let ctx = serde_json::json!({ "name": "World" });
+        let result = engine.render("test.atom", ctx);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_reload() {
+        let mut engine = AtomTemplateEngine::new();
+        engine.add_raw("test.atom", "Test");
+        engine.reload();
+        
+        let ctx = Value::Object(serde_json::Map::new());
+        let result = engine.render("test.atom", ctx);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_render_async() {
+        let engine = AtomTemplateEngine::new();
+        let ctx = Value::Object(serde_json::Map::new());
+        
+        let result = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(engine.render_async("nonexistent.atom", ctx));
+        assert!(result.is_err());
+    }
 }
