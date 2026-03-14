@@ -1,0 +1,18 @@
+[package]
+name = "forge-ui"
+description = "Forge UI component library - built-in components for Atom Forge"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+atom-forge-runtime.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+insta.workspace = true

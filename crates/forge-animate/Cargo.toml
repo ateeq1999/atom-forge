@@ -1,0 +1,15 @@
+[package]
+name = "forge-animate"
+description = "Animation system for Atom Forge - transitions, keyframes, and interpolations"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+atom-forge-runtime.workspace = true
+
+[dev-dependencies]

@@ -1,0 +1,67 @@
+# Atom Forge Configuration
+# https://atom-forge.dev/docs/forge-toml
+
+[build]
+name = "My App"
+version = "0.1.0"
+icon = "assets/icon.png"
+identifier = "com.example.myapp"
+
+[build.windows]
+target = "x86_64-pc-windows-gnu"
+installer = true
+
+[build.macos]
+target = "aarch64-apple-darwin"
+bundle = "app"
+
+[build.linux]
+target = "x86_64-unknown-linux-gnu"
+bundle = ["appimage", "deb"]
+
+[theme]
+radius = "0.5rem"
+
+[theme.colors.light]
+background    = "#ffffff"
+foreground    = "#0a0a0a"
+primary       = "#18181b"
+primary-fg    = "#fafafa"
+muted         = "#f4f4f5"
+muted-fg      = "#71717a"
+accent        = "#f4f4f5"
+destructive   = "#ef4444"
+border        = "#e4e4e7"
+
+[theme.colors.dark]
+background    = "#09090b"
+foreground    = "#fafafa"
+primary       = "#fafafa"
+primary-fg    = "#18181b"
+muted         = "#27272a"
+muted-fg      = "#a1a1aa"
+accent        = "#27272a"
+destructive   = "#7f1d1d"
+border        = "#27272a"
+
+[database.default]
+url = "sqlite://app.db"
+
+# [database.analytics]
+# url = "sqlite://analytics.db"
+
+# [tray]
+# icon = "assets/icon.png"
+# tooltip = "My App"
+
+# [sync]
+# retry_strategy = "exponential"
+# conflict_policy = "last_write_wins"
+
+# [logging]
+# level = "info"
+# format = "pretty"
+# output = "stderr"
+
+# [security]
+# content_security_policy = "default-src 'self'"

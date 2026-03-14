@@ -1,0 +1,17 @@
+[package]
+name = "forge-forms"
+description = "Form validation system for Atom Forge"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+atom-forge-runtime.workspace = true
+regex = "1.10"
+tokio.workspace = true
+
+[dev-dependencies]

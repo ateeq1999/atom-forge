@@ -1,0 +1,28 @@
+[package]
+name = "atom-forge-runtime"
+description = "Core runtime for Atom Forge - widget tree, signals, rendering"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+atom-forge-templates.workspace = true
+taffy.workspace = true
+wgpu.workspace = true
+cosmic-text.workspace = true
+winit.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+dirs.workspace = true
+notify.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true

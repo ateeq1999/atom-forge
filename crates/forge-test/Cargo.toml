@@ -1,0 +1,20 @@
+[package]
+name = "forge-test"
+description = "Testing infrastructure for Atom Forge"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+atom-forge-runtime.workspace = true
+forge-db.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+insta.workspace = true
