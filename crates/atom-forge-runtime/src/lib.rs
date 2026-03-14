@@ -11,6 +11,10 @@ pub mod theme;
 pub mod tokens;
 pub mod widget;
 
+pub use store::{
+    InMemoryStore, PersistedStore, Persister, Store, StoreBuilder, StoreDevtools, StoreRegistry,
+};
+
 #[derive(Debug, Clone)]
 pub struct WidgetTree {
     pub root: Option<Widget>,
@@ -66,21 +70,6 @@ impl TokenResolver {
         None
     }
 }
-
-pub struct StoreRegistry;
-
-impl StoreRegistry {
-    pub fn new() -> Self {
-        Self
-    }
-}
-
-pub trait Store: Send + Sync {
-    fn name(&self) -> &str;
-}
-
-pub struct PersistedStore;
-pub struct StoreDevtools;
 
 pub struct LifecycleManager;
 
