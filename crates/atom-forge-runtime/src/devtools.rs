@@ -306,4 +306,106 @@ impl Default for PerformancePanel {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_devtools_creation() {
+        let devtools = DevTools::new();
+        assert!(!devtools.is_open());
+    }
+
+    #[test]
+    fn test_devtools_toggle() {
+        let mut devtools = DevTools::new();
+        assert!(!devtools.is_open());
+
+        devtools.toggle();
+        assert!(devtools.is_open());
+
+        devtools.toggle();
+        assert!(!devtools.is_open());
+    }
+
+    #[test]
+    fn test_store_panel_snapshot() {
+        let mut panel = StorePanel::new();
+
+        panel.snapshot("counter", serde_json::json!({"count": 42}));
+
+        let history = panel.get_history();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].store_name, "counter");
+    }
+
+    #[test]
+    fn test_store_panel_time_travel() {
+        let mut panel = StorePanel::new();
+
+        panel.snapshot("counter", serde_json::json!({"count": 1}));
+        panel.snapshot("counter", serde_json::json!({"count": 2}));
+        panel.snapshot("counter", serde_json::json!({"count": 3}));
+
+        let snapshot = panel.time_travel(1).unwrap();
+        assert_eq!(snapshot.state["count"], 2);
+    }
+
+    #[test]
+    fn test_query_panel_register() {
+        let mut panel = QueryPanel::new();
+
+        panel.register_query("users", "users-list");
+
+        let queries = panel.get_queries();
+        assert_eq!(queries.len(), 1);
+        assert_eq!(queries[0].name, "users");
+    }
+
+    #[test]
+    fn test_query_panel_update_status() {
+        let mut panel = QueryPanel::new();
+
+        panel.register_query("users", "users-list");
+        panel.update_status("users-list", QueryStatus::Success);
+
+        let queries = panel.get_queries();
+        assert_eq!(queries[0].status, QueryStatus::Success);
+        assert!(queries[0].last_fetched.is_some());
+    }
+
+    #[test]
+    fn test_performance_panel_record_frame() {
+        let mut panel = PerformancePanel::new();
+
+        panel.record_frame(16.5);
+        panel.record_frame(17.2);
+
+        assert_eq!(panel.average_frame_time(), (16.5 + 17.2) / 2.0);
+    }
+
+    #[test]
+    fn test_performance_panel_fps() {
+        let mut panel = PerformancePanel::new();
+
+        panel.record_frame(16.67); // ~60fps
+
+        let fps = panel.fps();
+        assert!(fps > 59.0 && fps < 61.0);
+    }
+
+    #[test]
+    fn test_performance_panel_render_counts() {
+        let mut panel = PerformancePanel::new();
+
+        panel.record_widget_render("Button");
+        panel.record_widget_render("Button");
+        panel.record_widget_render("Text");
+
+        let counts = panel.get_render_counts();
+        assert_eq!(counts["Button"], 2);
+        assert_eq!(counts["Text"], 1);
+    }
+}
+
 use std::collections::HashMap;

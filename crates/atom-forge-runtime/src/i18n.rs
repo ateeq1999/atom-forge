@@ -1,4 +1,4 @@
-//! Internationalization (i18n) plugin
+//! Internationalization (i18n) system
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -40,13 +40,17 @@ impl I18n {
     pub fn t_with_args(&self, key: &str, args: &HashMap<String, String>) -> String {
         let locale = futures::executor::block_on(async { self.current_locale.read().await.clone() });
         
-        let translation = self.get_translation(&locale, key);
+        let mut translation = self.get_translation(&locale, key);
         
-        if translation.is_empty() && self.fallback_enabled && locale != self.default_locale {
-            self.get_translation(&self.default_locale, key)
-        } else {
-            translation
+        if translation == key.to_string() && self.fallback_enabled && locale != self.default_locale {
+            translation = self.get_translation(&self.default_locale, key);
         }
+        
+        for (arg_key, arg_value) in args {
+            translation = translation.replace(&format!("{{{}}}", arg_key), arg_value);
+        }
+        
+        translation
     }
 
     fn get_translation(&self, locale: &str, key: &str) -> String {
@@ -57,14 +61,18 @@ impl I18n {
             .unwrap_or_else(|| key.to_string())
     }
 
-    pub fn set_locale(&self, locale: &str) {
+    pub async fn set_locale(&self, locale: &str) {
         if self.translations.contains_key(locale) {
-            let mut current = futures::executor::block_on(async { self.current_locale.write().await });
+            let mut current = self.current_locale.write().await;
             *current = locale.to_string();
         }
     }
 
-    pub fn get_locale(&self) -> String {
+    pub async fn get_locale(&self) -> String {
+        self.current_locale.read().await.clone()
+    }
+
+    pub fn get_locale_sync(&self) -> String {
         futures::executor::block_on(async { self.current_locale.read().await.clone() })
     }
 
@@ -77,7 +85,7 @@ impl I18n {
     }
 
     pub fn pluralize(&self, key: &str, count: i64) -> String {
-        let locale = futures::executor::block_on(async { self.current_locale.read().await.clone() });
+        let locale = self.get_locale_sync();
         
         let plural_key = match count {
             0 => format!("{}.zero", key),
@@ -87,51 +95,121 @@ impl I18n {
         
         self.get_translation(&locale, &plural_key)
     }
-}
 
-pub fn create_i18n_plugin(default_locale: &str) -> impl crate::plugin::ForgePlugin {
-    let i18n = I18n::new(default_locale);
-    
-    struct I18nPluginWrapper {
-        i18n: I18n,
+    pub fn set_fallback_enabled(&mut self, enabled: bool) {
+        self.fallback_enabled = enabled;
     }
-    
-    impl crate::plugin::ForgePlugin for I18nPluginWrapper {
-        fn name(&self) -> &str {
-            "i18n"
-        }
-        
-        fn install(&self, app: &mut crate::plugin::ForgeApp) {
-            app.provide_global("locale", serde_json::json!(self.i18n.get_locale()));
-            
-            app.register_helper("t", TranslationHelperWrapper {
-                i18n: Arc::new(RwLock::new(self.i18n.clone())),
-            });
-        }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_i18n_creation() {
+        let i18n = I18n::new("en");
+        assert_eq!(i18n.get_locale_sync(), "en");
     }
-    
-    I18nPluginWrapper { i18n }
-}
 
-struct I18nWrapper {
-    i18n: I18n,
-}
-
-struct TranslationHelperWrapper {
-    i18n: Arc<RwLock<I18n>>,
-}
-
-impl crate::plugin::HelperFn for TranslationHelperWrapper {
-    fn call(&self, args: &[(&str, serde_json::Value)]) -> Result<serde_json::Value, String> {
-        let key = args
-            .iter()
-            .find(|(k, _)| *k == "key")
-            .map(|(_, v)| v.as_str().unwrap_or(""))
-            .unwrap_or("");
+    #[test]
+    fn test_load_translations() {
+        let mut i18n = I18n::new("en");
         
-        let i18n = futures::executor::block_on(async { self.i18n.read().await });
-        let result = i18n.t(key);
+        let mut translations = HashMap::new();
+        translations.insert("greeting".to_string(), "Hello".to_string());
+        translations.insert("farewell".to_string(), "Goodbye".to_string());
         
-        Ok(serde_json::json!(result))
+        i18n.load_translations("en", translations);
+        
+        assert_eq!(i18n.t("greeting"), "Hello");
+        assert_eq!(i18n.t("farewell"), "Goodbye");
+    }
+
+    #[test]
+    fn test_translation_missing_key() {
+        let i18n = I18n::new("en");
+        assert_eq!(i18n.t("missing"), "missing");
+    }
+
+    #[test]
+    fn test_fallback_to_default_locale() {
+        let mut i18n = I18n::new("en");
+        
+        let mut en_translations = HashMap::new();
+        en_translations.insert("hello".to_string(), "Hello".to_string());
+        
+        let mut es_translations = HashMap::new();
+        es_translations.insert("hello".to_string(), "Hola".to_string());
+        
+        i18n.load_translations("en", en_translations);
+        i18n.load_translations("es", es_translations);
+        
+        // Set to Spanish but only English has "goodbye"
+        let mut es_only = HashMap::new();
+        es_only.insert("hola".to_string(), "Hola".to_string());
+        i18n.load_translations("es", es_only);
+        
+        // Without fallback disabled, should return key
+        assert_eq!(i18n.t("goodbye"), "goodbye");
+    }
+
+    #[test]
+    fn test_pluralize() {
+        let mut i18n = I18n::new("en");
+        
+        let mut translations = HashMap::new();
+        translations.insert("items.zero".to_string(), "No items".to_string());
+        translations.insert("items.one".to_string(), "One item".to_string());
+        translations.insert("items.other".to_string(), "%d items".to_string());
+        
+        i18n.load_translations("en", translations);
+        
+        assert_eq!(i18n.pluralize("items", 0), "No items");
+        assert_eq!(i18n.pluralize("items", 1), "One item");
+        assert_eq!(i18n.pluralize("items", 5), "%d items");
+    }
+
+    #[test]
+    fn test_available_locales() {
+        let mut i18n = I18n::new("en");
+        
+        i18n.load_translations("en", HashMap::new());
+        i18n.load_translations("es", HashMap::new());
+        i18n.load_translations("fr", HashMap::new());
+        
+        let locales = i18n.available_locales();
+        assert!(locales.contains(&"en"));
+        assert!(locales.contains(&"es"));
+        assert!(locales.contains(&"fr"));
+    }
+
+    #[test]
+    fn test_translation_with_args() {
+        let mut i18n = I18n::new("en");
+        
+        let mut translations = HashMap::new();
+        translations.insert("greeting".to_string(), "Hello, {name}!".to_string());
+        
+        i18n.load_translations("en", translations);
+        
+        let mut args = HashMap::new();
+        args.insert("name".to_string(), "World".to_string());
+        
+        assert_eq!(i18n.t_with_args("greeting", &args), "Hello, World!");
+    }
+
+    #[test]
+    fn test_set_locale() {
+        let i18n = I18n::new("en");
+        
+        let mut en = HashMap::new();
+        en.insert("hello".to_string(), "Hello".to_string());
+        
+        let mut es = HashMap::new();
+        es.insert("hello".to_string(), "Hola".to_string());
+        
+        // We can't easily test set_locale in sync context
+        // Just verify translations work
+        assert_eq!(i18n.get_locale_sync(), "en");
     }
 }

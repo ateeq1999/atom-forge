@@ -2,6 +2,8 @@
 //! Widget tree, signals, rendering pipeline
 
 pub mod error;
+pub mod devtools;
+pub mod i18n;
 pub mod lifecycle;
 pub mod plugin;
 pub mod renderer;
@@ -92,21 +94,3 @@ pub enum RenderError {
 
 pub struct ErrorBoundary;
 pub struct ErrorBoundaryRegistry;
-
-pub trait ForgePlugin: Send + Sync {
-    fn name(&self) -> &str;
-}
-
-pub struct PluginRegistry;
-
-pub struct ForgeApp;
-
-impl ForgeApp {
-    pub fn new() -> Self {
-        Self
-    }
-}
-
-pub struct I18nPlugin;
-pub struct AnalyticsPlugin;
-pub struct SentryPlugin;

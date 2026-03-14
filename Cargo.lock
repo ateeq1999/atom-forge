@@ -1253,6 +1253,7 @@ dependencies = [
  "forge-db",
  "insta",
  "rusqlite",
+ "serde_json",
  "tokio",
 ]
 

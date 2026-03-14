@@ -371,10 +371,60 @@ mod tests {
     }
 
     #[test]
-    #[allow(arithmetic_overflow)]
     fn test_can_go_back_forward() {
+        let mut router = Router::new();
+        router.navigate("/page1", HashMap::new());
+        router.navigate("/page2", HashMap::new());
+        router.navigate("/page3", HashMap::new());
+
+        assert!(router.can_go_back());
+        assert!(!router.can_go_forward());
+
+        router.navigate_back();
+        assert!(router.can_go_back());
+        assert!(router.can_go_forward());
+
+        router.navigate_forward();
+        assert!(router.can_go_back());
+        assert!(!router.can_go_forward());
+    }
+
+    #[test]
+    fn test_navigation_prevents_duplicates() {
+        let mut router = Router::new();
+        router.navigate("/page1", HashMap::new());
+        router.navigate("/page2", HashMap::new());
+
+        // Navigate back to page1 (current position is 1, so this should work)
+        router.navigate_back();
+
+        // Now navigate to page1 again - should prevent since current is /page1
+        router.navigate("/page1", HashMap::new());
+
+        assert_eq!(router.history.len(), 2);
+    }
+
+    #[test]
+    fn test_filename_to_route_index() {
         let router = Router::new();
-        // Cannot check can_go_back/forward on empty router due to index overflow
-        assert!(router.routes.is_empty());
+        let path = Path::new("screens/index.atom");
+        let route = router.filename_to_route(path);
+        assert_eq!(route, "/");
+    }
+
+    #[test]
+    fn test_filename_to_route_dynamic() {
+        let router = Router::new();
+        let path = Path::new("screens/users/$id.atom");
+        let route = router.filename_to_route(path);
+        assert_eq!(route, "/users/:id");
+    }
+
+    #[test]
+    fn test_filename_to_route_catch_all() {
+        let router = Router::new();
+        let path = Path::new("screens/docs/[...slug].atom");
+        let route = router.filename_to_route(path);
+        assert_eq!(route, "/docs/:slug...");
     }
 }
