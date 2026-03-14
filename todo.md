@@ -30,8 +30,8 @@
 - [ ] Wire Atom Engine's `full_reload()` to the dev-mode file watcher
 - [x] Register forge-specific global functions (route helpers, store access stubs) via `engine.tera.register_function`
 - [x] Register forge-specific filters (`currency`, `file_size`, `time_ago`) via `engine.tera.register_filter`
-- [ ] Write snapshot tests: every built-in Atom Engine directive renders correctly through the wrapper
-- [ ] Write snapshot tests: forge-specific filters produce expected output
+- [x] Write snapshot tests: every built-in Atom Engine directive renders correctly through the wrapper
+- [x] Write snapshot tests: forge-specific filters produce expected output
 - [ ] Confirm `atom-engine`'s `parallel` feature works for multi-screen pre-renders
 
 ### 1.2 `.atom` file format
@@ -52,7 +52,7 @@
 - [x] Implement `WidgetTree` — result of rendering a `.atom` template against a context
 - [x] Implement dirty-flag signal graph: `Signal<T>`, `Computed<T>`, `Effect`
 - [x] Implement fine-grained re-render: only subtrees with stale signals re-render
-- [ ] Write unit tests for signal propagation and memo invalidation
+- [x] Write unit tests for signal propagation and memo invalidation
 
 ### 2.2 Render pipeline
 
@@ -67,17 +67,17 @@
 
 ### 2.3 Design token resolver
 
-- [ ] Parse `class="..."` utility string into `StyleProps`
-- [ ] Implement spacing tokens (`p-*`, `m-*`, `gap-*`) → taffy `Rect<LengthPercentageAuto>`
-- [ ] Implement typography tokens (`text-*`, `font-*`) → cosmic-text config
-- [ ] Implement color tokens (`bg-*`, `text-*`, `border-*`) → theme lookup → RGBA
-- [ ] Implement size tokens (`w-*`, `h-*`, `max-w-*`, `min-h-*`) → taffy dimensions
-- [ ] Implement flex/grid tokens (`flex-1`, `items-*`, `justify-*`, `grid-cols-*`) → taffy props
-- [ ] Implement radius tokens (`rounded-*`) → wgpu corner radius
+- [x] Parse `class="..."` utility string into `StyleProps`
+- [x] Implement spacing tokens (`p-*`, `m-*`, `gap-*`) → taffy `Rect<LengthPercentageAuto>`
+- [x] Implement typography tokens (`text-*`, `font-*`) → cosmic-text config
+- [x] Implement color tokens (`bg-*`, `text-*`, `border-*`) → theme lookup → RGBA
+- [x] Implement size tokens (`w-*`, `h-*`, `max-w-*`, `min-h-*`) → taffy dimensions
+- [x] Implement flex/grid tokens (`flex-1`, `items-*`, `justify-*`, `grid-cols-*`) → taffy props
+- [x] Implement radius tokens (`rounded-*`) → wgpu corner radius
 - [ ] Implement shadow tokens (`shadow-*`) → wgpu shadow pass
-- [ ] Implement state modifiers (`hover:*`, `focus:*`, `disabled:*`, `active:*`) → event-driven re-render
-- [ ] Implement opacity tokens (`opacity-*`) → wgpu alpha
-- [ ] Write token resolver tests: every token category → correct output struct
+- [x] Implement state modifiers (`hover:*`, `focus:*`, `disabled:*`, `active:*`) → event-driven re-render
+- [x] Implement opacity tokens (`opacity-*`) → wgpu alpha
+- [x] Write token resolver tests: every token category → correct output struct
 
 ### 2.4 Theme system
 
