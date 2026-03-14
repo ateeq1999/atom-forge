@@ -1,5 +1,9 @@
 //! Forge UI Component Library
 
-pub mod components;
+pub struct ComponentRegistry;
 
-pub use components::ComponentRegistry;
+impl ComponentRegistry {
+    pub fn new() -> Self {
+        Self
+    }
+}

@@ -4,13 +4,6 @@ members = [
     "crates/atom-forge-runtime",
     "crates/atom-forge-templates",
     "crates/forge-ui",
-    "crates/forge-db",
-    "crates/forge-router",
-    "crates/forge-cli",
-    "crates/forge-animate",
-    "crates/forge-forms",
-    "crates/forge-test",
-    "crates/forge-ls",
 ]
 
 [workspace.package]
@@ -24,10 +17,20 @@ documentation = "https://atom-forge.dev"
 
 [workspace.dependencies]
 atom-engine = "5"
+atom-forge-templates = { path = "crates/atom-forge-templates" }
+atom-forge-runtime = { path = "crates/atom-forge-runtime" }
+forge-ui = { path = "crates/forge-ui" }
+forge-db = { path = "crates/forge-db" }
+forge-router = { path = "crates/forge-router" }
+forge-cli = { path = "crates/forge-cli" }
+forge-animate = { path = "crates/forge-animate" }
+forge-forms = { path = "crates/forge-forms" }
+forge-test = { path = "crates/forge-test" }
+forge-ls = { path = "crates/forge-ls" }
 
 # Core runtime
 taffy = { version = "0.3", features = ["grid"] }
-wgpu = "0.18"
+wgpu = "0.19"
 cosmic-text = "0.11"
 winit = "0.29"
 
@@ -58,6 +61,11 @@ uuid = { version = "1.6", features = ["v4", "serde"] }
 sys-locale = "0.3"
 log = "0.4"
 env_logger = "0.11"
+
+# Language Server
+tower-lsp = "0.20"
+lsp-types = "0.94"
+futures = "0.3"
 
 [profile.release]
 lto = "thin"

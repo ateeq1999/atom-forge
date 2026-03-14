@@ -17,8 +17,11 @@ path = "src/main.rs"
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tower-lsp = "0.20"
-log = "0.4"
-env_logger = "0.11"
+tower-lsp.workspace = true
+lsp-types.workspace = true
+log.workspace = true
+env_logger.workspace = true
+futures.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]

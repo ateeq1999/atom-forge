@@ -1,5 +1,6 @@
 //! Query Layer - TanStack Query-inspired data fetching
 
+use futures::Future;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::hash::Hash;

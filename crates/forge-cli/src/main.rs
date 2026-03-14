@@ -152,7 +152,7 @@ fn main() {
         Commands::Build { target, debug } => {
             let mode = if debug { "debug" } else { "release" };
             println!("Building in {} mode...", mode);
-            if let Some(t) = target {
+            if let Some(ref t) = target {
                 println!("Target: {}", t);
             }
             run_build(target.as_deref(), debug);
@@ -181,14 +181,14 @@ fn main() {
             open_db_studio(port);
         }
         Commands::Add { components, dev } => {
-            for comp in components {
+            for comp in &components {
                 println!("Adding component: {} (dev: {})", comp, dev);
             }
             add_components(&components, dev);
         }
         Commands::List { category } => {
             println!("Available Forge UI components:");
-            if let Some(cat) = category {
+            if let Some(ref cat) = category {
                 println!("  (filtered by: {})", cat);
             }
             list_components(category.as_deref());

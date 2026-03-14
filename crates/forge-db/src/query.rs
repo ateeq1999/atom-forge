@@ -178,13 +178,13 @@ impl<T> QueryBuilder<T> {
         sql
     }
 
-    pub fn select_parsed<T: for<'de> Deserialize<'de>>(&self) -> Result<QueryResult<T>, String> {
+    pub fn select_parsed<U: for<'de> Deserialize<'de>>(&self) -> Result<QueryResult<U>, String> {
         let sql = self.build_select();
         println!("Executing: {}", sql);
         Ok(QueryResult::new(Vec::new()))
     }
 
-    pub fn fetch<T: for<'de> Deserialize<'de>>(&self) -> Result<Option<T>, String> {
+    pub fn fetch<U: for<'de> Deserialize<'de>>(&self) -> Result<Option<U>, String> {
         Ok(self.clone().limit(1).select_parsed()?.single())
     }
 
@@ -304,7 +304,7 @@ impl<T> QueryBuilder<T> {
         )
     }
 
-    pub fn insert<T: Serialize>(&self, value: &T) -> Result<InsertResult, String> {
+    pub fn insert<U: Serialize>(&self, value: &U) -> Result<InsertResult, String> {
         let data = serde_json::to_value(value).map_err(|e| e.to_string())?;
 
         if let serde_json::Value::Object(map) = data {
@@ -316,7 +316,7 @@ impl<T> QueryBuilder<T> {
         }
     }
 
-    pub fn insert_many<T: Serialize>(&self, values: &[T]) -> Result<InsertResult, String> {
+    pub fn insert_many<U: Serialize>(&self, values: &[U]) -> Result<InsertResult, String> {
         for value in values {
             self.insert(value)?;
         }
@@ -358,7 +358,7 @@ impl<T> QueryBuilder<T> {
         sql
     }
 
-    pub fn update<T: Serialize>(&self, value: &T) -> Result<UpdateResult, String> {
+    pub fn update<U: Serialize>(&self, value: &U) -> Result<UpdateResult, String> {
         let data = serde_json::to_value(value).map_err(|e| e.to_string())?;
 
         if let serde_json::Value::Object(map) = data {

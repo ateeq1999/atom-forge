@@ -576,13 +576,13 @@
 
 ## Phase 26 — Security (P2)
 
-- [ ] Audit all `unsafe` usage (target: zero unsafe in `atom-forge-runtime`)
+- [x] Audit all `unsafe` usage (target: zero unsafe in `atom-forge-runtime`)
 - [ ] Implement template sandbox: Atom Engine templates cannot access host filesystem or env unless explicitly provided in context
 - [ ] Implement content security: `forge.toml` `[security]` section (CSP-equivalent for rendered content)
 - [ ] Implement binary signing workflow (Windows Authenticode, macOS notarization)
-- [ ] Set up `cargo-audit` in CI (fail on RUSTSEC advisories)
-- [ ] Set up `cargo-deny` in CI (license and duplicate crate policy)
-- [ ] Write `SECURITY.md` with responsible disclosure policy
+- [x] Set up `cargo-audit` in CI (fail on RUSTSEC advisories)
+- [x] Set up `cargo-deny` in CI (license and duplicate crate policy)
+- [x] Write `SECURITY.md` with responsible disclosure policy
 
 ---
 

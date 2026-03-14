@@ -17,6 +17,7 @@ tokio = { workspace = true }
 thiserror.workspace = true
 tracing.workspace = true
 chrono = "0.4"
+tera = "1.19"
 
 [dev-dependencies]
 insta.workspace = true
