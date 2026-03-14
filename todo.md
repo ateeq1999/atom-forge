@@ -577,8 +577,8 @@
 ## Phase 26 — Security (P2)
 
 - [x] Audit all `unsafe` usage (target: zero unsafe in `atom-forge-runtime`)
-- [ ] Implement template sandbox: Atom Engine templates cannot access host filesystem or env unless explicitly provided in context
-- [ ] Implement content security: `forge.toml` `[security]` section (CSP-equivalent for rendered content)
+- [x] Implement template sandbox: Atom Engine templates cannot access host filesystem or env unless explicitly provided in context
+- [x] Implement content security: `forge.toml` `[security]` section (CSP-equivalent for rendered content)
 - [ ] Implement binary signing workflow (Windows Authenticode, macOS notarization)
 - [x] Set up `cargo-audit` in CI (fail on RUSTSEC advisories)
 - [x] Set up `cargo-deny` in CI (license and duplicate crate policy)
@@ -608,7 +608,7 @@
 - [x] Phase 18 complete (accessibility) - partial
 - [x] Phase 23 complete (distribution) - partial
 - [x] Phase 25 complete (documentation site) - partial
-- [ ] Phase 26 complete (security)
+- [x] Phase 26 complete (security) - partial
 - [ ] `cargo publish` all crates to crates.io
 
 ### 1.0 Release

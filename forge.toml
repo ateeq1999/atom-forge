@@ -1,0 +1,34 @@
+[package]
+name = "my-app"
+version = "0.1.0"
+
+[theme]
+name = "default"
+colors = { background = "#ffffff", foreground = "#000000" }
+
+[theme.light]
+colors = { background = "#ffffff", foreground = "#000000" }
+
+[theme.dark]
+colors = { background = "#1a1a1a", foreground = "#ffffff" }
+
+[database]
+provider = "sqlite"
+path = "data/app.db"
+
+[build]
+target = "x86_64-pc-windows-msvc"
+
+[security]
+template_sandbox = true
+allowed_file_paths = ["$APPDATA/*", "$LOCALAPPDATA/*"]
+allowed_env_vars = ["DEBUG", "PORT"]
+max_template_size_kb = 1024
+
+[tray]
+icon = "assets/icon.png"
+tooltip = "My App"
+
+[update]
+url = "https://releases.myapp.com"
+auto_check = true
