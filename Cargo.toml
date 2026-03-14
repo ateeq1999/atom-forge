@@ -51,6 +51,7 @@ insta = { version = "1.38", features = ["yaml"] }
 
 # CLI
 clap = { version = "4.5", features = ["derive", "env"] }
+uuid = { version = "1.6", features = ["v4", "serde"] }
 
 [profile.release]
 lto = "thin"

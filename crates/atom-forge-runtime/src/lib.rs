@@ -9,6 +9,7 @@ pub mod tokens;
 pub mod store;
 pub mod query;
 pub mod lifecycle;
+pub mod error;
 
 pub use widget::{Widget, WidgetTree};
 pub use signals::{Signal, Computed, Effect};
@@ -17,3 +18,4 @@ pub use tokens::TokenResolver;
 pub use store::{StoreRegistry, Store, PersistedStore, StoreDevtools};
 pub use query::{QueryRegistry, Query, Mutation, QueryCache};
 pub use lifecycle::{LifecycleManager, LifecycleHook};
+pub use error::{RenderError, ErrorBoundary, ErrorBoundaryRegistry};
