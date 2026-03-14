@@ -13,5 +13,6 @@ documentation.workspace = true
 atom-forge-runtime.workspace = true
 regex = "1.10"
 tokio.workspace = true
+serde.workspace = true
 
 [dev-dependencies]

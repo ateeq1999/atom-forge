@@ -8,6 +8,6 @@ pub mod seeds;
 
 pub use migrate::{Migration, MigrationRunner, MigrationStatus};
 pub use query::QueryBuilder;
-pub use schema::{table, Column, ColumnType, Table};
+pub use schema::{Column, ColumnType, Table};
 pub use search::{FullTextSearch, RankBy};
 pub use seeds::{Seed, SeedRunner};

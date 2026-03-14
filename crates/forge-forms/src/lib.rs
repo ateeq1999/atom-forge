@@ -8,7 +8,7 @@ use tokio::sync::RwLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FormState<T> {
-    pub fields: HashMap<String, FieldState>,
+    pub fields: HashMap<String, FieldState<String>>,
     pub values: T,
     pub is_valid: bool,
     pub is_submitting: bool,

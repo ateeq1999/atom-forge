@@ -164,7 +164,7 @@ impl Router {
             pattern: Regex::new(&regex_pattern).unwrap(),
             path: pattern.to_string(),
             screen: screen.to_string(),
-            route_type,
+            route_type: route_type.clone(),
         };
 
         if route_type == RouteType::Layout || pattern.contains("__layout") {

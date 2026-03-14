@@ -4,6 +4,13 @@ members = [
     "crates/atom-forge-runtime",
     "crates/atom-forge-templates",
     "crates/forge-ui",
+    "crates/forge-db",
+    "crates/forge-router",
+    "crates/forge-cli",
+    "crates/forge-animate",
+    "crates/forge-forms",
+    "crates/forge-test",
+    "crates/forge-ls",
 ]
 
 [workspace.package]

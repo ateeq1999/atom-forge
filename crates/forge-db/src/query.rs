@@ -2,8 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::marker::PhantomData;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct QueryBuilder<T = ()> {
     table: String,
     conditions: Vec<String>,
@@ -14,7 +15,24 @@ pub struct QueryBuilder<T = ()> {
     joins: Vec<Join>,
     group_by: Vec<String>,
     having: Vec<String>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: PhantomData<T>,
+}
+
+impl<T> Clone for QueryBuilder<T> {
+    fn clone(&self) -> Self {
+        Self {
+            table: self.table.clone(),
+            conditions: self.conditions.clone(),
+            order_by: self.order_by.clone(),
+            limit_val: self.limit_val,
+            offset_val: self.offset_val,
+            selects: self.selects.clone(),
+            joins: self.joins.clone(),
+            group_by: self.group_by.clone(),
+            having: self.having.clone(),
+            _marker: PhantomData,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -77,19 +95,22 @@ impl<T> QueryBuilder<T> {
         self
     }
 
-    pub fn limit(mut self, limit: usize) -> Self {
-        self.limit_val = Some(limit);
-        self
+    pub fn limit(&mut self, limit: usize) -> Self {
+        let mut new_self = self.clone();
+        new_self.limit_val = Some(limit);
+        new_self
     }
 
-    pub fn offset(mut self, offset: usize) -> Self {
-        self.offset_val = Some(offset);
-        self
+    pub fn offset(&mut self, offset: usize) -> Self {
+        let mut new_self = self.clone();
+        new_self.offset_val = Some(offset);
+        new_self
     }
 
     pub fn paginate(self, page: usize, per_page: usize) -> Self {
-        self.offset((page.saturating_sub(1)) * per_page)
-            .limit(per_page)
+        let mut new_self = self;
+        new_self = new_self.offset((page.saturating_sub(1)) * per_page);
+        new_self.limit(per_page)
     }
 
     pub fn join(mut self, join_type: JoinType, table: &str, on: &str) -> Self {
@@ -185,7 +206,19 @@ impl<T> QueryBuilder<T> {
     }
 
     pub fn fetch<U: for<'de> Deserialize<'de>>(&self) -> Result<Option<U>, String> {
-        Ok(self.clone().limit(1).select_parsed()?.single())
+        let mut builder = QueryBuilder::<U> {
+            table: self.table.clone(),
+            conditions: self.conditions.clone(),
+            order_by: self.order_by.clone(),
+            limit_val: Some(1),
+            offset_val: self.offset_val.clone(),
+            selects: self.selects.clone(),
+            joins: self.joins.clone(),
+            group_by: self.group_by.clone(),
+            having: self.having.clone(),
+            _marker: std::marker::PhantomData,
+        };
+        Ok(builder.select_parsed()?.single())
     }
 
     pub fn count(&self) -> QueryBuilder<i64> {
@@ -308,6 +341,8 @@ impl<T> QueryBuilder<T> {
         let data = serde_json::to_value(value).map_err(|e| e.to_string())?;
 
         if let serde_json::Value::Object(map) = data {
+            let map: std::collections::HashMap<String, serde_json::Value> =
+                map.into_iter().collect();
             let sql = self.build_insert(&map);
             println!("Executing: {}", sql);
             Ok(InsertResult { affected_rows: 1 })
@@ -362,6 +397,8 @@ impl<T> QueryBuilder<T> {
         let data = serde_json::to_value(value).map_err(|e| e.to_string())?;
 
         if let serde_json::Value::Object(map) = data {
+            let map: std::collections::HashMap<String, serde_json::Value> =
+                map.into_iter().collect();
             let sql = self.build_update(&map);
             println!("Executing: {}", sql);
             Ok(UpdateResult { affected_rows: 1 })
