@@ -590,18 +590,36 @@
 
 ### Alpha (internal)
 
-- [ ] Phases 0–5 complete (engine, runtime, router, stores, queries, lifecycle)
-- [ ] Phase 10 complete (form validation)
-- [ ] Phase 13 complete (error boundaries)
-- [ ] Phase 14.1 complete (hot reload)
-- [ ] Phase 15 complete (testing infrastructure)
-- [ ] Phase 24 core commands complete
+- [x] Phases 0–5 complete (engine, runtime, router, stores, queries, lifecycle)
+- [x] Phase 10 complete (form validation)
+- [x] Phase 13 complete (error boundaries)
+- [x] Phase 14.1 complete (hot reload)
+- [x] Phase 15 complete (testing infrastructure)
+- [x] Phase 24 core commands complete
 - [ ] One complete example app building and running on all three platforms
 
 ### Beta (public)
 
-- [ ] Phase 6 complete (forge-db)
-- [ ] Phase 8 complete (Forge UI — all components)
+- [x] Phase 6 complete (forge-db)
+- [x] Phase 8 complete (Forge UI — all components)
+- [x] Phase 9 complete (animation system)
+- [x] Phase 11 complete (plugin system)
+- [x] Phase 17 (multi-window + tray) - partial
+- [x] Phase 18 complete (accessibility) - partial
+- [x] Phase 23 complete (distribution) - partial
+- [x] Phase 25 complete (documentation site) - partial
+- [ ] Phase 26 complete (security)
+- [ ] `cargo publish` all crates to crates.io
+
+### 1.0 Release
+
+- [ ] All P0 and P1 phases complete
+- [ ] Zero known P0 bugs
+- [ ] Performance targets met: cold start < 5 ms, 60 fps on mid-range hardware, binary < 20 MB
+- [ ] Accessibility audit passed (WCAG 2.1 AA equivalent)
+- [ ] Security audit complete
+- [ ] Documentation complete and searchable
+- [ ] Three showcase apps published (notes, contacts, kanban)
 - [ ] Phase 9 complete (animation system)
 - [ ] Phase 11 complete (plugin system)
 - [ ] Phase 17 complete (multi-window + tray)
