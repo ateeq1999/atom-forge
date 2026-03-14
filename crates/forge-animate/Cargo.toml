@@ -11,5 +11,6 @@ documentation.workspace = true
 
 [dependencies]
 atom-forge-runtime.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
