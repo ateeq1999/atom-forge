@@ -2,12 +2,9 @@
 //! Widget tree, signals, rendering pipeline
 
 pub mod canvas;
-pub mod clipboard;
 pub mod dragdrop;
 pub mod error;
-pub mod offline;
 pub mod accessibility;
-pub mod devtools;
 pub mod i18n;
 pub mod lifecycle;
 pub mod observability;
@@ -20,42 +17,42 @@ pub mod theme;
 pub mod tokens;
 pub mod widget;
 pub mod window;
-pub mod shortcuts;
-pub mod notifications;
-pub mod ipc;
-pub mod window_decorations;
-pub mod print;
-pub mod pdf;
 pub mod computed;
 
+// OS-integration — provided by forge-native
+pub use forge_native::{
+    Clipboard, ClipboardContent,
+    IpcBridge, IpcChannel, IpcMessage, IpcProcess,
+    Notification, NotificationManager, NotificationOptions, NotificationPriority,
+    PdfDocument, PdfExporter, PdfOptions, PdfOrientation, PdfPaperSize, PdfPage, PdfPageContent,
+    PrintJob, PrintJobStatus, PrintManager, PrintOptions, PrintOrientation, PrintPaperSize, PrinterInfo,
+    KeyCombo, KeyModifier, ShortcutManager,
+    CustomWindowManager, CustomWindowOptions, TitleBarStyle, WindowDecorationsMode,
+};
+
+// Developer tooling — provided by forge-devtools
+pub use forge_devtools::{
+    AnimationInfo, AnimationPanel, AnimationStatus, DevTools, FrameTime,
+    HotReloader, PerformancePanel, QueryInfo, QueryPanel, StorePanel,
+    StoreSnapshot, WidgetInfo, WidgetInspector, WidgetPosition, WidgetSize,
+};
+
+// Offline sync — provided by forge-sync
+pub use forge_sync::{
+    ConflictPolicy, ConflictResolver, ConnectionStatus, Mutation, OfflineManager, SyncQueue,
+};
+
 pub use computed::{ComputedProperty, ComputedRegistry};
-
-pub use print::{PrintJob, PrintJobStatus, PrintManager, PrintOptions, PrintOrientation, PrintPaperSize, PrinterInfo};
-pub use pdf::{PdfDocument, PdfExporter, PdfOptions, PdfOrientation, PdfPaperSize, PdfPage, PdfPageContent};
-
-pub use window_decorations::{CustomWindowManager, CustomWindowOptions, TitleBarStyle, WindowDecorationsMode};
-
-pub use ipc::{IpcBridge, IpcChannel, IpcMessage, IpcProcess};
-
-pub use notifications::{Notification, NotificationManager, NotificationOptions, NotificationPriority};
 
 pub use canvas::{
     Canvas, CanvasManager, Color, PaintCommand, PaintContext, Painter, Point,
 };
-
-pub use clipboard::{Clipboard, ClipboardContent};
 
 pub use dragdrop::{
     DragDropManager, DragEvent, Draggable, DropEffect, Droppable, FileDropHandler, Position,
 };
 
 pub use i18n::{I18n, I18nDirective};
-
-pub use shortcuts::{KeyCombo, KeyModifier, ShortcutManager};
-
-pub use offline::{
-    ConflictPolicy, ConflictResolver, Mutation, NetworkStatus, OfflineManager, SyncQueue,
-};
 
 pub use store::{
     InMemoryStore, PersistedStore, Persister, Store, StoreBuilder, StoreDevtools, StoreRegistry,

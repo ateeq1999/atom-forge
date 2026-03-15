@@ -1,0 +1,17 @@
+[package]
+name = "forge-devtools"
+description = "Developer tooling for Atom Forge — hot reload, widget inspector, store panel, query panel"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+tokio.workspace = true
+serde_json.workspace = true
+notify.workspace = true
+tracing.workspace = true
+forge-core.workspace = true

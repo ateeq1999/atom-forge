@@ -221,7 +221,7 @@ pub struct TaskProgressReporter {
 impl TaskProgressReporter {
     pub fn report_progress(&self, progress: f32, message: &str) {
         // In a real implementation, this would update the task
-        log::debug!("Task {} progress: {}% - {}", self.task_id, progress * 100.0, message);
+        tracing::debug!("Task {} progress: {}% - {}", self.task_id, progress * 100.0, message);
     }
 
     pub fn is_cancelled(&self) -> bool {

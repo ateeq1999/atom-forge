@@ -1144,6 +1144,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-devtools"
+version = "0.1.0"
+dependencies = [
+ "forge-core",
+ "notify",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "forge-form"
 version = "0.1.0"
 dependencies = [
@@ -1178,6 +1189,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-native"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "forge-router"
 version = "0.1.0"
 dependencies = [
@@ -1199,7 +1221,10 @@ dependencies = [
  "criterion",
  "dirs",
  "forge-core",
+ "forge-devtools",
  "forge-macros",
+ "forge-native",
+ "forge-sync",
  "forge-templates",
  "futures",
  "notify",
@@ -1215,6 +1240,17 @@ dependencies = [
  "uuid",
  "wgpu",
  "winit",
+]
+
+[[package]]
+name = "forge-sync"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

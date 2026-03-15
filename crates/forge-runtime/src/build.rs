@@ -93,7 +93,7 @@ impl BuildRunner {
     }
 
     pub fn build(&self) -> Result<BuildResult, String> {
-        log::info!("Building {} v{}", self.config.name, self.config.version);
+        tracing::info!("Building {} v{}", self.config.name, self.config.version);
 
         let mut result = BuildResult {
             success: true,
@@ -133,13 +133,13 @@ impl BuildRunner {
             _ => {}
         }
 
-        log::info!("Build complete: {} artifacts", result.artifacts.len());
+        tracing::info!("Build complete: {} artifacts", result.artifacts.len());
 
         Ok(result)
     }
 
     pub fn bundle(&self) -> Result<Vec<BundleArtifact>, String> {
-        log::info!("Creating bundles...");
+        tracing::info!("Creating bundles...");
 
         let mut bundles = Vec::new();
 

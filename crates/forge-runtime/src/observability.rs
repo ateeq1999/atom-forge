@@ -225,7 +225,7 @@ impl MetricsExporter {
     }
 
     pub async fn start(&self) {
-        log::info!("Starting metrics exporter on port {}", self.port);
+        tracing::info!("Starting metrics exporter on port {}", self.port);
     }
 
     pub fn export_prometheus(&self) -> String {

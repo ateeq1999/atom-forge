@@ -5,6 +5,9 @@ members = [
     "crates/forge-core",
     "crates/forge-macros",
     "crates/forge-runtime",
+    "crates/forge-native",
+    "crates/forge-devtools",
+    "crates/forge-sync",
     "crates/forge-templates",
     "crates/forge-ui",
     "crates/forge-db",
@@ -44,6 +47,9 @@ forge-cli       = { path = "crates/forge-cli" }
 forge-animate   = { path = "crates/forge-animate" }
 forge-form      = { path = "crates/forge-form" }
 forge-test      = { path = "crates/forge-test" }
+forge-native    = { path = "crates/forge-native" }
+forge-devtools  = { path = "crates/forge-devtools" }
+forge-sync      = { path = "crates/forge-sync" }
 forge-lsp       = { path = "crates/forge-lsp" }
 
 # ---------------------------------------------------------------------------
