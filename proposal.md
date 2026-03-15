@@ -200,7 +200,7 @@ The `@` sigil was chosen specifically because Tera's own syntax (`{% %}`, `{{ }}
                   Windows · macOS · Linux
 ```
 
-**Crate stack:** `atom-engine` · `atom-forge-runtime` · `forge-ui` · `forge-db` · `forge-router` · `taffy` · `wgpu` · `winit` · `cosmic-text` · `tokio` · `sqlx` · `notify`
+**Crate stack:** `atom-engine` · `forge-runtime` · `forge-core` · `forge-macros` · `forge-db` · `forge-ui` · `forge-lsp` · `taffy` · `wgpu` · `winit` · `cosmic-text` · `tokio` · `sqlx` · `notify`
 
 ---
 
@@ -1068,7 +1068,266 @@ border        = "#27272a"
 
 ---
 
-## 18. CLI — `forge`
+## 18. Signals and Reactivity
+
+Atom Forge's reactive core is a fine-grained signal graph — similar to SolidJS signals and Vue's `ref`/`computed`. Every piece of reactive state is a `Signal<T>`, and every derived value is an `Effect` or `Computed<T>`.
+
+### 18.1 Signal Primitives
+
+```rust
+// In a store — field-level signal tracking
+#[forge_store("counter")]
+pub struct CounterStore {
+    pub count: i32,                         // Signal<i32>
+    pub label: String,                      // Signal<String>
+}
+
+impl CounterStore {
+    #[computed]
+    pub fn doubled(&self) -> i32 {          // Computed<i32> — memoised
+        self.count * 2
+    }
+}
+```
+
+### 18.2 Template-Level Reactivity
+
+```atom
+@store(counter)
+
+{{-- Re-renders only this text when count changes --}}
+@text("Count: {{ counter.count }}")
+@text("Doubled: {{ counter.doubled() }}")
+
+{{-- @computed at template scope --}}
+@computed(is_high = counter.count > 100)
+@if(is_high) {
+  @!use('forge-ui/badge', { label: "High!", variant: "destructive" })
+}
+```
+
+### 18.3 `@bind`, `@attr`, `@on`, `@set`
+
+These four directives are the core event/binding primitives:
+
+| Directive | Purpose |
+|---|---|
+| `@bind(value: expr)` | Two-way binding — reads and writes the signal |
+| `@attr(key: expr)` | One-way prop binding — evaluates reactively |
+| `@on(event: handler())` | Event handler — fires on user interaction |
+| `@set(var = expr)` | Inline state mutation without a store action |
+
+```atom
+@let(open = false)
+
+@button("Toggle") {
+  @on(press: @set(open = !open))
+}
+
+@if(open) {
+  @!use('forge-ui/input', {
+    @bind(value: search_text),
+    @attr(placeholder: "Search…"),
+    @attr(disabled: is_loading),
+    @on(change: handle_search($event)),
+    @on(keydown.enter: submit_search())
+  })
+}
+```
+
+### 18.4 Effects
+
+```rust
+impl DashboardStore {
+    #[forge_task]
+    pub async fn refresh_on_focus(&self) {
+        // Runs whenever the window gains focus
+        self.data.refetch().await;
+    }
+}
+```
+
+---
+
+## 19. Navigation Guards
+
+Guards control whether a route transition can proceed, redirect, or be denied — analogous to Vue Router's `beforeEach` guard.
+
+### 19.1 Defining a Guard
+
+```rust
+// src/stores/auth_store.rs — the guard lives next to the state it protects
+#[forge_guard]
+pub async fn require_auth(route: &RouteParams) -> GuardResult {
+    let auth = AuthStore::current();
+    if auth.is_logged_in() {
+        GuardResult::Allow
+    } else {
+        GuardResult::Redirect("/login".into())
+    }
+}
+
+#[forge_guard]
+pub async fn require_admin(route: &RouteParams) -> GuardResult {
+    let auth = AuthStore::current();
+    if auth.current_user.as_ref().map_or(false, |u| u.role == "admin") {
+        GuardResult::Allow
+    } else {
+        GuardResult::Deny   // 403 — renders the error boundary
+    }
+}
+```
+
+`GuardResult` has three variants:
+
+- `Allow` — proceed to the route
+- `Redirect(path)` — navigate to `path` instead
+- `Deny` — block navigation and render the nearest `@catch` boundary
+
+### 19.2 Attaching Guards to Routes
+
+```atom
+{{-- screens/settings/__layout.atom --}}
+@guard(require_auth)
+
+@vstack(class: "flex-1") {
+  @!use('components/settings-nav')
+  @outlet
+}
+```
+
+```atom
+{{-- screens/admin/__layout.atom --}}
+@guard(require_auth)
+@guard(require_admin)
+
+@outlet
+```
+
+Guards run in declaration order. If any guard does not return `Allow`, subsequent guards are skipped.
+
+---
+
+## 20. DevTools
+
+Forge ships a built-in developer overlay — enabled automatically in `forge dev`, disabled in release builds. Toggle with `Ctrl+Shift+D`.
+
+### 20.1 Signal Inspector
+
+The signal inspector shows the live reactive graph: every `Signal`, `Computed`, and `Effect` currently active, their current values, and how many widgets depend on each.
+
+### 20.2 Widget Tree Inspector
+
+Inspect the widget tree like browser DevTools. Click any widget to highlight it in the viewport and see:
+
+- Layout box (taffy node): `x, y, width, height`
+- Applied class tokens
+- Props values
+
+### 20.3 Query DevTools
+
+Track every active `@query` and `@mutation`:
+
+- Status (`loading | success | error | stale`)
+- Last fetched timestamp
+- Cached data
+- "Refetch" button to force a reload
+
+### 20.4 Store DevTools
+
+Time-travel debugging for stores. Every action that mutates state is recorded. Use the slider to replay state transitions and see how the UI responds.
+
+### 20.5 Enabling in Production (Opt-in)
+
+```toml
+# forge.toml
+[devtools]
+enabled = true       # allow devtools overlay in release builds
+password = "secret"  # require password to open overlay
+```
+
+---
+
+## 21. Testing
+
+`forge-test` provides testing infrastructure: `TestDatabase`, snapshot assertions, and `#[forge_test]` / `#[forge_e2e]` proc macros.
+
+### 21.1 Store Unit Tests
+
+```rust
+// tests/stores/counter_test.rs
+#[forge_test]
+async fn test_counter_increment() {
+    let store = CounterStore::default();
+    assert_eq!(store.count, 0);
+    store.increment();
+    assert_eq!(store.count, 1);
+    assert_eq!(store.doubled(), 2);
+}
+```
+
+### 21.2 Query Tests with `TestDatabase`
+
+```rust
+// tests/queries/users_test.rs
+#[forge_test]
+async fn test_list_users_pagination() {
+    let db = TestDatabase::new().await;  // in-memory SQLite, runs migrations
+    db.seed::<UserSeeder>().await;
+
+    let page1 = list_users(1, None).await.unwrap();
+    assert_eq!(page1.items.len(), 20);
+    assert_eq!(page1.total, 50);
+
+    let page2 = list_users(2, None).await.unwrap();
+    assert_eq!(page2.items.len(), 20);
+}
+```
+
+### 21.3 Component Render Tests with Snapshots
+
+```rust
+// tests/components/user_card_test.rs
+#[forge_test]
+async fn test_user_card_renders() {
+    let user = User { name: "Alice".into(), role: "admin".into(), .. };
+    let output = render_component("components/user-card", props!{ user }).await;
+
+    // Uses insta-style snapshot testing
+    assert_snapshot!(output);
+}
+```
+
+### 21.4 End-to-End Tests
+
+```rust
+// tests/e2e/login_test.rs
+#[forge_e2e]
+async fn test_login_flow(app: &mut ForgeTestApp) {
+    app.navigate("/login").await;
+
+    app.find("input[label='Email']").type_text("alice@example.com").await;
+    app.find("input[label='Password']").type_text("password123").await;
+    app.find("button[text='Sign In']").click().await;
+
+    app.wait_for_navigate("/dashboard").await;
+    app.assert_text("Welcome, Alice");
+}
+```
+
+Run tests with:
+
+```bash
+cargo test                         # all unit + query tests
+cargo test --test e2e              # e2e suite only
+forge test                         # all tests via forge CLI
+forge test --watch                 # re-run on file change
+forge test --update-snapshots      # approve new/changed snapshots
+```
+
+---
+
+## 22. CLI — `forge`
 
 ```bash
 # Project
@@ -1078,13 +1337,13 @@ forge build                   # release binary
 forge build --target windows  # cross-compile
 
 # Database
-forge db:generate             # generate migration from schema diff
-forge db:migrate              # apply pending migrations
-forge db:rollback             # roll back last migration
-forge db:seed                 # run seed files
-forge db:seed users           # run specific seed
-forge db:seed --reset         # truncate then seed
-forge db:studio               # open built-in DB viewer UI
+forge db generate             # generate migration from schema diff
+forge db migrate              # apply pending migrations
+forge db rollback             # roll back last migration
+forge db seed                 # run seed files
+forge db seed users           # run specific seed
+forge db seed --reset         # truncate then seed
+forge db studio               # open built-in DB viewer UI
 
 # Components
 forge add button              # install a Forge UI component
@@ -1100,14 +1359,21 @@ forge generate form create-user # scaffold src/forms/create_user.rs
 
 ---
 
-## 19. Distribution
+## 23. Distribution
 
 ```toml
 # forge.toml
-[build]
+[app]
 name    = "My App"
 version = "1.0.0"
+id      = "com.example.myapp"
 icon    = "assets/icon.png"
+
+[window]
+width       = 1200
+height      = 800
+resizable   = true
+decorations = true
 
 [build.windows]
 target    = "x86_64-pc-windows-gnu"
@@ -1126,7 +1392,7 @@ bundle  = ["appimage", "deb"]
 
 ---
 
-## 20. Why Atom Forge
+## 24. Why Atom Forge
 
 Every concept in Atom Forge maps to something developers already know. The template engine is Atom Engine v5 — a production-grade Tera wrapper with a component model developers already understand from React and Vue. The stores mirror Pinia. The query/mutation lifecycle mirrors TanStack Query. Lifecycle hooks mirror Vue. The styling tokens mirror Tailwind. The component library mirrors shadcn. The database layer mirrors Drizzle.
 
