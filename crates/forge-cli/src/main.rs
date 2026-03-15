@@ -261,36 +261,30 @@ fn create_project(name: &str, template: &str) {
 
     println!("  - Copying template: {}", template);
 
+    // Rust source tree (stores, queries, forms, db, i18n live here)
     let src_dir = dir.join("src");
-    let screens_dir = src_dir.join("screens");
-    let components_dir = src_dir.join("components");
     let stores_dir = src_dir.join("stores");
     let queries_dir = src_dir.join("queries");
+    let forms_dir = src_dir.join("forms");
+    let tasks_dir = src_dir.join("tasks");
+    let db_dir = src_dir.join("db").join("migrations");
     let i18n_dir = src_dir.join("i18n");
 
-    if let Err(e) = std::fs::create_dir_all(&src_dir) {
-        eprintln!("Error creating src directory: {}", e);
-        std::process::exit(1);
-    }
-    if let Err(e) = std::fs::create_dir_all(&screens_dir) {
-        eprintln!("Error creating screens directory: {}", e);
-        std::process::exit(1);
-    }
-    if let Err(e) = std::fs::create_dir_all(&components_dir) {
-        eprintln!("Error creating components directory: {}", e);
-        std::process::exit(1);
-    }
-    if let Err(e) = std::fs::create_dir_all(&stores_dir) {
-        eprintln!("Error creating stores directory: {}", e);
-        std::process::exit(1);
-    }
-    if let Err(e) = std::fs::create_dir_all(&queries_dir) {
-        eprintln!("Error creating queries directory: {}", e);
-        std::process::exit(1);
-    }
-    if let Err(e) = std::fs::create_dir_all(&i18n_dir) {
-        eprintln!("Error creating i18n directory: {}", e);
-        std::process::exit(1);
+    // Template directories live at project root (not under src/)
+    let screens_dir = dir.join("screens");
+    let components_dir = dir.join("components");
+    let assets_dir = dir.join("assets");
+    let tests_dir = dir.join("tests");
+
+    for d in &[
+        &src_dir, &stores_dir, &queries_dir, &forms_dir, &tasks_dir,
+        &db_dir, &i18n_dir, &screens_dir, &components_dir,
+        &assets_dir, &tests_dir,
+    ] {
+        if let Err(e) = std::fs::create_dir_all(d) {
+            eprintln!("Error creating directory {}: {}", d.display(), e);
+            std::process::exit(1);
+        }
     }
 
     let cargo_toml = format!(
@@ -300,13 +294,10 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-atom-forge-runtime = {{ path = "../crates/atom-forge-runtime" }}
-atom-forge-templates = {{ path = "../crates/atom-forge-templates" }}
+atom-forge-runtime = {{ version = "0.1" }}
 tokio = {{ version = "1", features = ["full"] }}
 serde = {{ version = "1", features = ["derive"] }}
 serde_json = "1"
-
-[build-dependencies]
 "#,
         name
     );
@@ -345,21 +336,18 @@ level = "info"
     }
 
     let main_rs = format!(
-        r#"//! {} - Atom Forge Application
+        r#"//! {} — Atom Forge Application
 
-use atom_forge_runtime::{{Widget, WidgetTree}};
-
-fn main() {{
-    println!("Hello from {{}}!", "{}");
-    
-    let tree = WidgetTree {{
-        root: Some(Widget::Text {{ content: "Hello, World!".into() }}),
-    }};
-    
-    println!("Widget tree: {{:?}}", tree);
+#[tokio::main]
+async fn main() {{
+    atom_forge_runtime::AtomForge::new()
+        .screens("screens/")
+        .components("components/")
+        .run()
+        .await;
 }}
 "#,
-        name, name
+        name
     );
 
     if let Err(e) = std::fs::write(src_dir.join("main.rs"), main_rs) {
@@ -367,9 +355,25 @@ fn main() {{
         std::process::exit(1);
     }
 
-    let index_atom = r#"<VStack>
-  <Text>Welcome to Atom Forge!</Text>
-</VStack>
+    let root_atom = r#"{{-- screens/__root.atom — root layout, wraps every screen --}}
+@hstack {
+  @!use('components/sidebar')
+  @vstack(class: "flex-1") {
+    @outlet
+  }
+}
+"#;
+
+    if let Err(e) = std::fs::write(screens_dir.join("__root.atom"), root_atom) {
+        eprintln!("Error writing __root.atom: {}", e);
+        std::process::exit(1);
+    }
+
+    let index_atom = r#"{{-- screens/index.atom --}}
+@vstack(class: "flex-1 items-center justify-center gap-4") {
+  @text("Welcome to Atom Forge!", class: "text-2xl font-bold")
+  @text("Edit screens/index.atom to get started.", class: "text-sm text-muted-foreground")
+}
 "#;
 
     if let Err(e) = std::fs::write(screens_dir.join("index.atom"), index_atom) {
@@ -624,37 +628,53 @@ fn list_components(category: Option<&str>) {
 }
 
 fn generate_screen(name: &str) {
-    let screens_dir = std::path::Path::new("src/screens");
+    // Support nested paths: "users/detail" → screens/users/detail.atom
+    let screen_path = std::path::Path::new("screens").join(format!("{}.atom", name));
+    let parent = screen_path.parent().unwrap_or(std::path::Path::new("screens"));
 
-    if !screens_dir.exists() {
-        if let Err(e) = std::fs::create_dir_all(screens_dir) {
+    if !parent.exists() {
+        if let Err(e) = std::fs::create_dir_all(parent) {
             eprintln!("Error creating screens directory: {}", e);
             std::process::exit(1);
         }
     }
 
-    let file_name = format!("{}.atom", name);
-    let file_path = screens_dir.join(&file_name);
-
-    if file_path.exists() {
-        eprintln!("Error: Screen '{}' already exists", file_name);
+    if screen_path.exists() {
+        eprintln!("Error: Screen '{}' already exists", screen_path.display());
         std::process::exit(1);
     }
 
+    // PascalCase title for display
+    let title = name
+        .split('/')
+        .last()
+        .unwrap_or(name)
+        .split(['-', '_'])
+        .map(|s| {
+            let mut c = s.chars();
+            match c.next() {
+                None => String::new(),
+                Some(f) => f.to_uppercase().chain(c).collect(),
+            }
+        })
+        .collect::<String>();
+
     let content = format!(
-        r#"<VStack>
-  <Text>{}</Text>
-</VStack>
+        r#"{{{{-- screens/{name}.atom --}}}}
+@vstack(class: "p-6 gap-4") {{
+  @text("{title}", class: "text-2xl font-bold")
+}}
 "#,
-        name
+        name = name,
+        title = title,
     );
 
-    if let Err(e) = std::fs::write(&file_path, content) {
+    if let Err(e) = std::fs::write(&screen_path, content) {
         eprintln!("Error writing file: {}", e);
         std::process::exit(1);
     }
 
-    println!("  - Created screen: {}", file_path.display());
+    println!("  - Created screen: {}", screen_path.display());
     println!("Done!");
 }
 
@@ -688,38 +708,36 @@ fn generate_store(name: &str) {
         .collect::<String>();
 
     let content = format!(
-        r#"//! {} store
+        r#"//! {store_name} store
 
-use atom_forge_runtime::Store;
+use atom_forge_runtime::prelude::*;
 
-#[derive(Clone)]
-pub struct {}Store {{
-    inner: Store,
+#[forge_store("{name}")]
+pub struct {store_name}Store {{
+    // Add reactive state fields here.
+    // Example:
+    //   pub count: i32,
+    //   pub items: Vec<String>,
 }}
 
-impl {}Store {{
-    pub fn new() -> Self {{
-        Self {{
-            inner: Store::new("{}"),
-        }}
-    }}
-    
-    pub fn get_state(&self) -> &serde_json::Value {{
-        self.inner.get_state()
-    }}
-    
-    pub fn set_state(&self, state: serde_json::Value) {{
-        self.inner.set_state(state);
-    }}
-}}
+impl {store_name}Store {{
+    // Getters — pure functions, memoised automatically.
+    // pub fn item_count(&self) -> usize {{
+    //     self.items.len()
+    // }}
 
-impl Default for {}Store {{
-    fn default() -> Self {{
-        Self::new()
-    }}
+    // Actions — mutate state, can be async.
+    // pub fn increment(&mut self) {{
+    //     self.count += 1;
+    // }}
+    //
+    // pub async fn load(&mut self) -> Result<(), anyhow::Error> {{
+    //     todo!()
+    // }}
 }}
 "#,
-        store_name, store_name, store_name, name, store_name
+        name = name,
+        store_name = store_name,
     );
 
     if let Err(e) = std::fs::write(&file_path, content) {
@@ -761,26 +779,26 @@ fn generate_query(name: &str) {
         .collect::<String>();
 
     let content = format!(
-        r#"//! {} query
+        r#"//! {query_name} queries
 
-#[derive(Debug, Clone)]
-pub struct {}Query {{
-    pub key: String,
+use atom_forge_runtime::prelude::*;
+
+#[forge_query]
+pub async fn {name}() -> Result<serde_json::Value, DbError> {{
+    // Implement your query here.
+    // Example using forge-db:
+    //   db::items().fetch_all().await
+    todo!()
 }}
 
-impl {}Query {{
-    pub fn new(key: impl Into<String>) -> Self {{
-        Self {{
-            key: key.into(),
-        }}
-    }}
-    
-    pub async fn execute(&self) -> Result<serde_json::Value, String> {{
-        Ok(serde_json::json!({{ "data": "placeholder" }}))
-    }}
-}}
+// Uncomment to add a mutation:
+// #[forge_mutation]
+// pub async fn update_{name}(data: serde_json::Value) -> Result<serde_json::Value, DbError> {{
+//     todo!()
+// }}
 "#,
-        query_name, query_name, query_name
+        name = name,
+        query_name = query_name,
     );
 
     if let Err(e) = std::fs::write(&file_path, content) {
@@ -822,58 +840,28 @@ fn generate_form(name: &str) {
         .collect::<String>();
 
     let content = format!(
-        r#"//! {} form
+        r#"//! {form_name} form
 
-use serde::{{Deserialize, Serialize}};
+use atom_forge_runtime::prelude::*;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct {}FormData {{
-    // Add your form fields here
-}}
-
-#[derive(Debug, Clone)]
-pub struct {}Form {{
-    data: {}FormData,
-    errors: std::collections::HashMap<String, String>,
-    is_valid: bool,
-    is_submitting: bool,
-}}
-
-impl {}Form {{
-    pub fn new() -> Self {{
-        Self {{
-            data: {}FormData {{}},
-            errors: std::collections::HashMap::new(),
-            is_valid: true,
-            is_submitting: false,
-        }}
-    }}
-    
-    pub fn validate(&mut self) -> bool {{
-        self.is_valid = self.errors.is_empty();
-        self.is_valid
-    }}
-    
-    pub fn get_data(&self) -> &{}FormData {{
-        &self.data
-    }}
-    
-    pub fn get_errors(&self) -> &std::collections::HashMap<String, String> {{
-        &self.errors
-    }}
-    
-    pub fn is_submitting(&self) -> bool {{
-        self.is_submitting
-    }}
-}}
-
-impl Default for {}Form {{
-    fn default() -> Self {{
-        Self::new()
-    }}
+#[forge_form]
+pub struct {form_name}Form {{
+    // Add fields with validation attributes.
+    // Examples:
+    //   #[validate(min_length = 2, max_length = 100)]
+    //   pub name: String,
+    //
+    //   #[validate(email)]
+    //   pub email: String,
+    //
+    //   #[validate(min_length = 8)]
+    //   pub password: String,
+    //
+    //   #[validate(required, one_of = ["admin", "user"])]
+    //   pub role: String,
 }}
 "#,
-        form_name, form_name, form_name, form_name, form_name, form_name, form_name, form_name
+        form_name = form_name,
     );
 
     if let Err(e) = std::fs::write(&file_path, content) {
@@ -886,7 +874,7 @@ impl Default for {}Form {{
 }
 
 fn generate_component(name: &str) {
-    let components_dir = std::path::Path::new("src/components");
+    let components_dir = std::path::Path::new("components");
 
     if !components_dir.exists() {
         if let Err(e) = std::fs::create_dir_all(components_dir) {
@@ -903,25 +891,15 @@ fn generate_component(name: &str) {
         std::process::exit(1);
     }
 
-    let component_name = name
-        .split('-')
-        .map(|s| {
-            let mut chars = s.chars();
-            match chars.next() {
-                None => String::new(),
-                Some(c) => c.to_uppercase().chain(chars).collect(),
-            }
-        })
-        .collect::<String>();
-
     let content = format!(
-        r#"<!-- {} Component -->
+        r#"{{{{-- components/{name}.atom --}}}}
+@props({{ class: String = "" }})
 
-<VStack>
-  <Text>{} Component</Text>
-</VStack>
+@vstack(class: "{{{{ class }}}}") {{
+  @slot
+}}
 "#,
-        component_name, name
+        name = name,
     );
 
     if let Err(e) = std::fs::write(&file_path, content) {
@@ -1049,17 +1027,34 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/screens").ok();
-
         generate_screen("test");
 
-        let file_path = std::path::Path::new("src/screens/test.atom");
-        assert!(file_path.exists());
-
-        let content = fs::read_to_string(file_path).unwrap();
-        assert!(content.contains("test"));
+        let file_path = std::path::Path::new("screens/test.atom");
+        let exists = file_path.exists();
+        let content = if exists { fs::read_to_string(file_path).unwrap_or_default() } else { String::new() };
 
         std::env::set_current_dir(original_dir).unwrap();
+
+        assert!(exists, "Expected screens/test.atom to exist");
+        assert!(content.contains("@vstack"), "Expected @vstack directive");
+        assert!(content.contains("Test"), "Expected PascalCase title");
+    }
+
+    #[test]
+    fn test_generate_screen_nested() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        generate_screen("users/detail");
+
+        let file_path = std::path::Path::new("screens/users/detail.atom");
+        let exists = file_path.exists();
+
+        std::env::set_current_dir(original_dir).unwrap();
+
+        assert!(exists, "Expected screens/users/detail.atom to exist");
     }
 
     #[test]
@@ -1069,15 +1064,14 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/stores").ok();
-
         generate_store("user");
 
         let file_path = std::path::Path::new("src/stores/user_store.rs");
-        assert!(file_path.exists());
+        assert!(file_path.exists(), "Expected src/stores/user_store.rs to exist");
 
         let content = fs::read_to_string(file_path).unwrap();
-        assert!(content.contains("UserStore"));
+        assert!(content.contains("UserStore"), "Expected UserStore struct");
+        assert!(content.contains("#[forge_store"), "Expected #[forge_store] macro");
 
         std::env::set_current_dir(original_dir).unwrap();
     }
@@ -1089,15 +1083,14 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/queries").ok();
-
         generate_query("get_users");
 
         let file_path = std::path::Path::new("src/queries/get_users.rs");
-        assert!(file_path.exists());
+        assert!(file_path.exists(), "Expected src/queries/get_users.rs to exist");
 
         let content = fs::read_to_string(file_path).unwrap();
-        assert!(content.contains("GetUsersQuery"));
+        assert!(content.contains("GetUsers"), "Expected GetUsers in query name");
+        assert!(content.contains("#[forge_query]"), "Expected #[forge_query] macro");
 
         std::env::set_current_dir(original_dir).unwrap();
     }
@@ -1109,15 +1102,14 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/forms").ok();
-
         generate_form("contact");
 
         let file_path = std::path::Path::new("src/forms/contact.rs");
-        assert!(file_path.exists());
+        assert!(file_path.exists(), "Expected src/forms/contact.rs to exist");
 
         let content = fs::read_to_string(file_path).unwrap();
-        assert!(content.contains("ContactForm"));
+        assert!(content.contains("ContactForm"), "Expected ContactForm struct");
+        assert!(content.contains("#[forge_form]"), "Expected #[forge_form] macro");
 
         std::env::set_current_dir(original_dir).unwrap();
     }
@@ -1129,15 +1121,14 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/components").ok();
-
         generate_component("my-button");
 
-        let file_path = std::path::Path::new("src/components/my-button.atom");
-        assert!(file_path.exists());
+        let file_path = std::path::Path::new("components/my-button.atom");
+        assert!(file_path.exists(), "Expected components/my-button.atom to exist");
 
         let content = fs::read_to_string(file_path).unwrap();
-        assert!(content.contains("MyButton"));
+        assert!(content.contains("@props"), "Expected @props directive");
+        assert!(content.contains("@slot"), "Expected @slot directive");
 
         std::env::set_current_dir(original_dir).unwrap();
     }

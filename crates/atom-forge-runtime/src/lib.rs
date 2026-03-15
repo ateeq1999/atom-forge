@@ -138,3 +138,55 @@ pub enum RenderError {
 
 pub struct ErrorBoundary;
 pub struct ErrorBoundaryRegistry;
+
+/// Re-export prelude for generated code (`use atom_forge_runtime::prelude::*`).
+pub mod prelude {
+    pub use crate::{Signal, Computed, Effect, Widget, WidgetTree};
+}
+
+/// Application builder — entry point for every Atom Forge app.
+pub struct AtomForge {
+    screens_dir: String,
+    components_dir: String,
+    database_url: Option<String>,
+}
+
+impl AtomForge {
+    pub fn new() -> Self {
+        Self {
+            screens_dir: "screens/".into(),
+            components_dir: "components/".into(),
+            database_url: None,
+        }
+    }
+
+    pub fn screens(mut self, dir: impl Into<String>) -> Self {
+        self.screens_dir = dir.into();
+        self
+    }
+
+    pub fn components(mut self, dir: impl Into<String>) -> Self {
+        self.components_dir = dir.into();
+        self
+    }
+
+    pub fn database(mut self, url: impl Into<String>) -> Self {
+        self.database_url = Some(url.into());
+        self
+    }
+
+    pub async fn run(self) {
+        // Runtime entry — initialise widget tree, event loop, and render pipeline.
+        // Full implementation wires Atom Engine templates → wgpu render loop.
+        println!(
+            "Atom Forge starting (screens: {}, components: {})",
+            self.screens_dir, self.components_dir
+        );
+    }
+}
+
+impl Default for AtomForge {
+    fn default() -> Self {
+        Self::new()
+    }
+}
