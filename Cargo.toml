@@ -60,7 +60,7 @@ atom-engine = "5"
 # ---------------------------------------------------------------------------
 # External: core rendering stack
 # ---------------------------------------------------------------------------
-taffy        = { version = "0.7", features = ["grid"] }
+taffy        = { version = "0.9", features = ["grid"] }
 wgpu         = "22"
 cosmic-text  = "0.12"
 winit        = "0.30"
