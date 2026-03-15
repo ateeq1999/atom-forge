@@ -20,73 +20,104 @@ exclude = [
 ]
 
 [workspace.package]
-version = "0.1.0"
-edition = "2021"
-authors = ["Atom Forge Team"]
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/ateeq1999/atom-forge"
-homepage = "https://github.com/ateeq1999/atom-forge"
+version       = "0.1.0"
+edition       = "2021"
+authors       = ["Atom Forge Team"]
+license       = "MIT OR Apache-2.0"
+repository    = "https://github.com/ateeq1999/atom-forge"
+homepage      = "https://github.com/ateeq1999/atom-forge"
 documentation = "https://atom-forge.dev"
 
+# ---------------------------------------------------------------------------
+# Internal crate paths
+# ---------------------------------------------------------------------------
 [workspace.dependencies]
-atom-engine = "5"
-atom-forge = { path = "crates/atom-forge" }
-forge-core = { path = "crates/forge-core" }
-forge-macros = { path = "crates/forge-macros" }
+atom-forge      = { path = "crates/atom-forge" }
+forge-core      = { path = "crates/forge-core" }
+forge-macros    = { path = "crates/forge-macros" }
 forge-templates = { path = "crates/forge-templates" }
-forge-runtime = { path = "crates/forge-runtime" }
-forge-ui = { path = "crates/forge-ui" }
-forge-db = { path = "crates/forge-db" }
-forge-router = { path = "crates/forge-router" }
-forge-cli = { path = "crates/forge-cli" }
-forge-animate = { path = "crates/forge-animate" }
-forge-form = { path = "crates/forge-form" }
-forge-test = { path = "crates/forge-test" }
-forge-lsp = { path = "crates/forge-lsp" }
+forge-runtime   = { path = "crates/forge-runtime" }
+forge-ui        = { path = "crates/forge-ui" }
+forge-db        = { path = "crates/forge-db" }
+forge-router    = { path = "crates/forge-router" }
+forge-cli       = { path = "crates/forge-cli" }
+forge-animate   = { path = "crates/forge-animate" }
+forge-form      = { path = "crates/forge-form" }
+forge-test      = { path = "crates/forge-test" }
+forge-lsp       = { path = "crates/forge-lsp" }
 
-# Core runtime
-taffy = { version = "0.3", features = ["grid"] }
-wgpu = "0.19"
-cosmic-text = "0.11"
-winit = "0.29"
+# ---------------------------------------------------------------------------
+# External: template engine (Atom Engine v5)
+# ---------------------------------------------------------------------------
+atom-engine = "5"
 
-# Async & utilities
-tokio = { version = "1", features = ["full"] }
-anyhow = "1.0"
-thiserror = "1.0"
-tracing = "0.1"
-tracing-subscriber = "0.3"
-dirs = "5.0"
-notify = "6.1"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-toml = "0.8"
+# ---------------------------------------------------------------------------
+# External: core rendering stack
+# ---------------------------------------------------------------------------
+taffy        = { version = "0.3", features = ["grid"] }
+wgpu         = "0.19"
+cosmic-text  = "0.11"
+winit        = "0.29"
 
-# Database
-sqlx = { version = "0.7", features = ["sqlite", "runtime-tokio", "migrate"] }
-rusqlite = { version = "0.30", features = ["bundled"] }
-chrono = { version = "0.4", features = ["serde"] }
+# ---------------------------------------------------------------------------
+# External: async runtime & utilities
+# ---------------------------------------------------------------------------
+tokio             = { version = "1", features = ["full"] }
+anyhow            = "1.0"
+thiserror         = "1.0"
+tracing           = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dirs              = "5.0"
+notify            = "6.1"
+serde             = { version = "1.0", features = ["derive"] }
+serde_json        = "1.0"
+toml              = "0.8"
+futures           = "0.3"
+uuid              = { version = "1.6", features = ["v4", "serde"] }
+sys-locale        = "0.3"
 
-# Testing
-criterion = { version = "0.5", features = ["html_reports"] }
-insta = { version = "1.38", features = ["yaml"] }
+# ---------------------------------------------------------------------------
+# External: database
+# ---------------------------------------------------------------------------
+sqlx     = { version = "0.7", features = ["sqlite", "runtime-tokio", "migrate"] }
+chrono   = { version = "0.4", features = ["serde"] }
+# rusqlite is only used by forge-db — declared there directly, not here
 
-# CLI
+# ---------------------------------------------------------------------------
+# External: CLI
+# ---------------------------------------------------------------------------
 clap = { version = "4.5", features = ["derive", "env"] }
-uuid = { version = "1.6", features = ["v4", "serde"] }
-sys-locale = "0.3"
-log = "0.4"
-env_logger = "0.11"
 
-# Language Server
+# ---------------------------------------------------------------------------
+# External: language server
+# ---------------------------------------------------------------------------
 tower-lsp = "0.20"
 lsp-types = "0.94"
-futures = "0.3"
+
+# ---------------------------------------------------------------------------
+# External: testing
+# ---------------------------------------------------------------------------
+criterion = { version = "0.5", features = ["html_reports"] }
+insta     = { version = "1.38", features = ["yaml"] }
+
+# ---------------------------------------------------------------------------
+# Build profiles
+# ---------------------------------------------------------------------------
 
 [profile.release]
-lto = "thin"
-strip = true
+lto           = "thin"
+strip         = true
+codegen-units = 1     # better inlining, smaller binary
+panic         = "abort"
+
+[profile.release-size]
+inherits  = "release"
+opt-level = "z"       # optimise for binary size (CI size checks)
+lto       = "fat"
 
 [profile.dev]
 opt-level = 0
-debug = true
+debug     = true
+
+[profile.dev.package."*"]
+opt-level = 2         # optimise dependencies in dev builds for faster iteration

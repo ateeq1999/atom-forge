@@ -89,7 +89,7 @@ impl LanguageServer for ForgeLanguageServer {
         &self,
         _params: lsp::InitializeParams,
     ) -> tower_lsp::jsonrpc::Result<lsp::InitializeResult> {
-        log::info!("Initializing Forge Language Server");
+        tracing::info!("Initializing Forge Language Server");
 
         Ok(lsp::InitializeResult {
             capabilities: lsp::ServerCapabilities {
@@ -117,11 +117,11 @@ impl LanguageServer for ForgeLanguageServer {
     }
 
     async fn initialized(&self, _params: lsp::InitializedParams) {
-        log::info!("Forge Language Server initialized");
+        tracing::info!("Forge Language Server initialized");
     }
 
     async fn shutdown(&self) -> tower_lsp::jsonrpc::Result<()> {
-        log::info!("Shutting down Forge Language Server");
+        tracing::info!("Shutting down Forge Language Server");
         Ok(())
     }
 
