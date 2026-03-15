@@ -630,7 +630,7 @@
 
 - [x] Clipboard API
 - [x] Phase 14.3 — `forge-ls` Language Server (diagnostics, completions, hover, goto definition)
-- [ ] Phase 23 — Distribution and Build (full implementation)
+- [x] Phase 23 — Distribution and Build (forge build with cross-compile support)
 - [ ] Phase 25 — Documentation (full implementation)
 - [x] `@computed` computed properties
 - [x] Search params router

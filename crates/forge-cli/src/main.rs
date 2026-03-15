@@ -430,24 +430,81 @@ fn run_dev(port: u16, devtools: bool) {
 
 fn run_build(target: Option<&str>, debug: bool) {
     let profile = if debug { "debug" } else { "release" };
-    println!("  - Profile: {}", profile);
+    println!("Building in {} mode...", profile);
+
+    let mut build_args = vec!["build".to_string()];
+
+    if debug {
+        build_args.push("--debug".to_string());
+    } else {
+        build_args.push("--release".to_string());
+    }
+
+    if !debug {
+        build_args.push("--locked".to_string());
+    }
+
+    let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let cargo_toml = current_dir.join("Cargo.toml");
+
+    if cargo_toml.exists() {
+        if let Ok(content) = std::fs::read_to_string(&cargo_toml) {
+            if content.contains("lto") {
+                println!("  - Using optimized profile settings from Cargo.toml");
+            }
+        }
+    }
+
+    let embed_templates = current_dir.join("screens");
+    if embed_templates.exists() {
+        println!("  - Will embed .atom templates");
+    }
+
+    let embed_assets = current_dir.join("assets");
+    if embed_assets.exists() {
+        println!("  - Will embed assets/ directory");
+    }
 
     if let Some(t) = target {
         println!("  - Target: {}", t);
-        println!("  - Building for target {}...", t);
+        println!("  - Cross-compiling for {}...", t);
+        build_args.push("--target".to_string());
+        build_args.push(t.to_string());
     } else {
         println!("  - Building for host...");
     }
 
+    println!("Running: cargo {}", build_args.join(" "));
+
     let output = std::process::Command::new("cargo")
-        .args(&["build"])
-        .arg(if debug { "--debug" } else { "--release" })
+        .args(&build_args)
         .output();
 
     match output {
         Ok(result) => {
             if result.status.success() {
                 println!("  - Build completed successfully!");
+
+                if !debug {
+                    let profile_dir = if let Some(t) = target {
+                        PathBuf::from("target").join(t).join("release")
+                    } else {
+                        PathBuf::from("target").join("release")
+                    };
+
+                    if let Ok(entries) = std::fs::read_dir(&profile_dir) {
+                        for entry in entries.flatten() {
+                            let path = entry.path();
+                            if let Some(name) = path.file_name() {
+                                let name = name.to_string_lossy();
+                                if name.ends_with(".exe") {
+                                    println!("  - Generated: {}", path.display());
+                                }
+                            }
+                        }
+                    }
+                }
+
                 println!("Done!");
             } else {
                 eprintln!("Build failed:");
