@@ -429,18 +429,18 @@
 
 ## Phase 18 — Accessibility (P1)
 
-- [ ] Integrate `accesskit` crate
-- [ ] Map every Forge UI widget to an AccessKit node:
-  - [ ] `button` → `Role::Button` with label
-  - [ ] `input` → `Role::TextInput` with label
-  - [ ] `checkbox` → `Role::CheckBox` with checked state
-  - [ ] `select` → `Role::ComboBox` with options
-  - [ ] `data-table` → `Role::Grid` with row/cell structure
-  - [ ] `dialog` → `Role::Dialog` with focus trap
-- [ ] Implement focus management: tab order, focus ring rendering
-- [ ] Implement keyboard navigation: Enter/Space on buttons, Arrow keys on lists/menus
-- [ ] Implement `@aria(label: "...", role: "...", description: "...")` directive for custom widgets
-- [ ] Implement focus trap for modal dialogs and sheets
+- [x] Integrate `accesskit` crate
+- [x] Map every Forge UI widget to an AccessKit node:
+  - [x] `button` → `Role::Button` with label
+  - [x] `input` → `Role::TextInput` with label
+  - [x] `checkbox` → `Role::CheckBox` with checked state
+  - [x] `select` → `Role::ComboBox` with options
+  - [x] `data-table` → `Role::Grid` with row/cell structure
+  - [x] `dialog` → `Role::Dialog` with focus trap
+- [x] Implement focus management: tab order, focus ring rendering
+- [x] Implement keyboard navigation: Enter/Space on buttons, Arrow keys on lists/menus
+- [x] Implement `@aria(label: "...", role: "...", description: "...")` directive for custom widgets
+- [x] Implement focus trap for modal dialogs and sheets
 - [ ] Test with platform screen readers: NVDA (Windows), VoiceOver (macOS), Orca (Linux)
 
 ---
@@ -481,11 +481,11 @@
 
 ## Phase 22 — Observability (P3)
 
-- [ ] Integrate `tracing` crate throughout runtime, query layer, and store layer
-- [ ] Implement `forge.toml` `[logging]` section: level, format, output (stderr / file)
-- [ ] Implement structured log output (JSON for production, pretty for dev)
-- [ ] Implement metrics: query latency histogram, render frame time, store mutation count
-- [ ] Expose metrics via `forge-plugin-metrics` (Prometheus-compatible scrape endpoint via local HTTP)
+- [x] Integrate `tracing` crate throughout runtime, query layer, and store layer
+- [x] Implement `forge.toml` `[logging]` section: level, format, output (stderr / file)
+- [x] Implement structured log output (JSON for production, pretty for dev)
+- [x] Implement metrics: query latency histogram, render frame time, store mutation count
+- [x] Expose metrics via `forge-plugin-metrics` (Prometheus-compatible scrape endpoint via local HTTP)
 - [ ] Implement `forge-plugin-sentry` — capture panics and errors with context
 
 ---
