@@ -60,10 +60,10 @@ atom-engine = "5"
 # ---------------------------------------------------------------------------
 # External: core rendering stack
 # ---------------------------------------------------------------------------
-taffy        = { version = "0.3", features = ["grid"] }
-wgpu         = "0.19"
-cosmic-text  = "0.11"
-winit        = "0.29"
+taffy        = { version = "0.7", features = ["grid"] }
+wgpu         = "22"
+cosmic-text  = "0.12"
+winit        = "0.30"
 
 # ---------------------------------------------------------------------------
 # External: async runtime & utilities
@@ -85,7 +85,7 @@ sys-locale        = "0.3"
 # ---------------------------------------------------------------------------
 # External: database
 # ---------------------------------------------------------------------------
-sqlx     = { version = "0.7", features = ["sqlite", "runtime-tokio", "migrate"] }
+sqlx     = { version = "0.8", features = ["sqlite", "runtime-tokio", "migrate"] }
 chrono   = { version = "0.4", features = ["serde"] }
 # rusqlite is only used by forge-db — declared there directly, not here
 

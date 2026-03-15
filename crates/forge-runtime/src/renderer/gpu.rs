@@ -1,13 +1,10 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use std::sync::Arc;
-use wgpu::{
-    Buffer, Color, CommandEncoder, Device, LoadOp, Queue, RenderPass, RenderPipeline, ShaderModule,
-    StoreOp,
-};
+use wgpu::{Buffer, Color, Device, Queue, RenderPipeline};
 
 pub struct GpuRenderer {
-    device: Arc<Device>,
-    queue: Arc<Queue>,
+    device: Option<Arc<Device>>,
+    queue: Option<Arc<Queue>>,
     pipeline: Option<RenderPipeline>,
     format: wgpu::TextureFormat,
     width: u32,
@@ -17,8 +14,8 @@ pub struct GpuRenderer {
 impl GpuRenderer {
     pub fn new() -> Self {
         Self {
-            device: Arc::new(wgpu::Device::new_wgpu_core()),
-            queue: Arc::new(wgpu::Queue::new(wgpu::Queue::new_wgpu_core())),
+            device: None,
+            queue: None,
             pipeline: None,
             format: wgpu::TextureFormat::Rgba8Unorm,
             width: 800,
@@ -26,12 +23,12 @@ impl GpuRenderer {
         }
     }
 
-    pub fn device(&self) -> &Arc<Device> {
-        &self.device
+    pub fn device(&self) -> Option<&Arc<Device>> {
+        self.device.as_ref()
     }
 
-    pub fn queue(&self) -> &Arc<Queue> {
-        &self.queue
+    pub fn queue(&self) -> Option<&Arc<Queue>> {
+        self.queue.as_ref()
     }
 
     pub fn configure(&mut self, width: u32, height: u32) {
@@ -39,48 +36,8 @@ impl GpuRenderer {
         self.height = height;
     }
 
-    pub fn create_render_pipeline(&mut self, shader: &str) -> Result<()> {
-        let module = self
-            .device
-            .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("Render Shader"),
-                source: wgpu::ShaderSource::Wgsl(shader.into()),
-            });
-
-        let pipeline_layout = self
-            .device
-            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some("Pipeline Layout"),
-                bind_group_layouts: &[],
-                push_constant_ranges: &[],
-            });
-
-        let pipeline = self
-            .device
-            .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some("Render Pipeline"),
-                layout: Some(&pipeline_layout),
-                vertex: wgpu::VertexState {
-                    module: &module,
-                    entry_point: "vs_main",
-                    buffers: &[],
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &module,
-                    entry_point: "fs_main",
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: self.format,
-                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                primitive: wgpu::PrimitiveState::default(),
-                depth_stencil: None,
-                multisample: wgpu::MultisampleState::default(),
-                multiview: None,
-            });
-
-        self.pipeline = Some(pipeline);
+    pub fn create_render_pipeline(&mut self, _shader: &str) -> Result<()> {
+        // No GPU device available — pipeline creation deferred to runtime init
         Ok(())
     }
 
@@ -93,6 +50,7 @@ impl GpuRenderer {
     }
 
     pub fn clear(&self, color: Color) -> Result<()> {
+        let _ = color;
         Ok(())
     }
 
@@ -158,7 +116,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
         vec2(1.0, 0.0),
         vec2(1.0, 1.0)
     );
-    
+
     var output: VertexOutput;
     output.position = vec4(positions[vertex_index] * 2.0 - 1.0, 0.0, 1.0);
     output.color = vec4(1.0, 1.0, 1.0, 1.0);

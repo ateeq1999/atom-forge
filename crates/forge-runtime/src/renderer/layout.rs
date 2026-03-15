@@ -3,15 +3,15 @@ use std::collections::HashMap;
 use taffy::prelude::*;
 
 pub struct LayoutManager {
-    taffy: Taffy,
-    nodes: HashMap<WidgetId, taffy::Node>,
-    reverse_map: HashMap<taffy::Node, WidgetId>,
+    taffy: TaffyTree,
+    nodes: HashMap<WidgetId, NodeId>,
+    reverse_map: HashMap<NodeId, WidgetId>,
 }
 
 impl LayoutManager {
     pub fn new() -> Self {
         Self {
-            taffy: Taffy::new(),
+            taffy: TaffyTree::new(),
             nodes: HashMap::new(),
             reverse_map: HashMap::new(),
         }
@@ -20,18 +20,17 @@ impl LayoutManager {
     pub fn compute(&mut self, tree: &LayoutNode) -> Result<(), taffy::TaffyError> {
         let root = self.build_tree(tree)?;
         self.taffy
-            .compute_layout(root, &taffy::Geometry::default())?;
+            .compute_layout(root, Size::MAX_CONTENT)?;
         Ok(())
     }
 
-    fn build_tree(&mut self, node: &LayoutNode) -> Result<taffy::Node, taffy::TaffyError> {
+    fn build_tree(&mut self, node: &LayoutNode) -> Result<NodeId, taffy::TaffyError> {
         let style = self.convert_style(node);
-        let children: Result<Vec<taffy::Node>, taffy::TaffyError> =
+        let children: Result<Vec<NodeId>, taffy::TaffyError> =
             node.children.iter().map(|c| self.build_tree(c)).collect();
 
         let child_nodes = children?;
-        let taffy_node = self.taffy.new_child(child_nodes)?;
-        self.taffy.set_style(taffy_node, style)?;
+        let taffy_node = self.taffy.new_with_children(style, &child_nodes)?;
 
         self.nodes.insert(node.id, taffy_node);
         self.reverse_map.insert(taffy_node, node.id);
@@ -44,20 +43,20 @@ impl LayoutManager {
 
         match &node.style {
             LayoutStyle::Block => {
-                style.display = Some(Display::Block);
+                style.display = Display::Block;
             }
             LayoutStyle::Flex(flex) => {
-                style.display = Some(Display::Flex);
+                style.display = Display::Flex;
                 style.flex_direction = flex.direction.unwrap_or(FlexDirection::Row);
                 style.flex_wrap = flex.wrap.unwrap_or(FlexWrap::NoWrap);
-                style.justify_content = flex.justify_content.unwrap_or(JustifyContent::Start);
-                style.align_items = flex.align_items.unwrap_or(AlignItems::Stretch);
-                style.align_self = flex.align_self.unwrap_or(AlignSelf::Auto);
+                style.justify_content = flex.justify_content;
+                style.align_items = flex.align_items;
+                style.align_self = flex.align_self;
 
-                if let Some(gap) = &flex.gap {
-                    style.gap = taffy::Size {
-                        width: *gap,
-                        height: *gap,
+                if let Some(gap) = flex.gap {
+                    style.gap = Size {
+                        width: LengthPercentage::Length(gap),
+                        height: LengthPercentage::Length(gap),
                     };
                 }
 
@@ -85,7 +84,7 @@ impl LayoutManager {
                 };
             }
             LayoutStyle::Grid(grid) => {
-                style.display = Some(Display::Grid);
+                style.display = Display::Grid;
 
                 if let Some(rows) = &grid.template_rows {
                     style.grid_template_rows = rows.clone();
@@ -95,8 +94,10 @@ impl LayoutManager {
                     style.grid_template_columns = cols.clone();
                 }
 
-                style.row_gap = grid.row_gap.unwrap_or(Dimension::Points(0.0));
-                style.column_gap = grid.column_gap.unwrap_or(Dimension::Points(0.0));
+                style.gap = Size {
+                    width: grid.row_gap.unwrap_or(LengthPercentage::Length(0.0)),
+                    height: grid.column_gap.unwrap_or(LengthPercentage::Length(0.0)),
+                };
 
                 if let Some(padding) = &grid.padding {
                     style.padding = *padding;
@@ -113,13 +114,13 @@ impl LayoutManager {
             }
         }
 
-        if let Some(bg) = node.background_color {
-            style.background_color = Some(wgpu::Color {
-                r: bg[0] as f64,
-                g: bg[1] as f64,
-                b: bg[2] as f64,
-                a: bg[3] as f64,
-            });
+        if let Some(border_width) = node.border_width {
+            style.border = Rect {
+                left: LengthPercentage::Length(border_width.left),
+                right: LengthPercentage::Length(border_width.right),
+                top: LengthPercentage::Length(border_width.top),
+                bottom: LengthPercentage::Length(border_width.bottom),
+            };
         }
 
         style
@@ -128,7 +129,7 @@ impl LayoutManager {
     pub fn layout(&self, id: WidgetId) -> Option<Layout> {
         self.nodes
             .get(&id)
-            .and_then(|node| self.taffy.layout(*node).ok().copied())
+            .and_then(|node| self.taffy.layout(*node).ok().map(|l| *l))
     }
 
     pub fn all_layouts(&self) -> HashMap<WidgetId, Layout> {
@@ -160,7 +161,7 @@ impl Default for LayoutManager {
     }
 }
 
-pub fn flex(direction: FlexDirection) -> FlexStyle {
+pub fn flex_layout(direction: FlexDirection) -> FlexStyle {
     FlexStyle {
         direction: Some(direction),
         ..Default::default()
@@ -168,11 +169,11 @@ pub fn flex(direction: FlexDirection) -> FlexStyle {
 }
 
 pub fn flex_col() -> FlexStyle {
-    flex(FlexDirection::Column)
+    flex_layout(FlexDirection::Column)
 }
 
 pub fn flex_row() -> FlexStyle {
-    flex(FlexDirection::Row)
+    flex_layout(FlexDirection::Row)
 }
 
 pub fn grid() -> GridStyle {
