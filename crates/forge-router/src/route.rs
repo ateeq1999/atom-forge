@@ -1,9 +1,11 @@
 //! Forge Router - File-based routing with TanStack Start conventions
 
+use notify::{Event, EventKind, RecursiveMode, Watcher};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RouteParams {
@@ -286,6 +288,172 @@ impl Default for Router {
     fn default() -> Self {
         Self::new()
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NavigateDirective — shareable handle for @navigate(path) in templates/code
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A cloneable handle that lets any part of the app trigger programmatic navigation.
+///
+/// ```rust,ignore
+/// let nav = NavigateDirective::new(router.clone());
+/// nav.navigate("/settings");
+/// nav.replace("/login");
+/// nav.back();
+/// nav.forward();
+/// ```
+#[derive(Clone)]
+pub struct NavigateDirective {
+    router: Arc<Mutex<Router>>,
+}
+
+impl NavigateDirective {
+    pub fn new(router: Arc<Mutex<Router>>) -> Self {
+        Self { router }
+    }
+
+    /// Push `path` onto the history stack (equivalent to `@navigate(path)`).
+    pub fn navigate(&self, path: &str) {
+        self.router.lock().unwrap().navigate(path, HashMap::new());
+    }
+
+    /// Push `path` with query parameters.
+    pub fn navigate_with_params(&self, path: &str, params: HashMap<String, String>) {
+        self.router.lock().unwrap().navigate(path, params);
+    }
+
+    /// Replace current history entry with `path` (no new entry pushed).
+    pub fn replace(&self, path: &str) {
+        let mut r = self.router.lock().unwrap();
+        // Truncate forward history then overwrite current entry.
+        if r.history_index < r.history.len() {
+            r.history[r.history_index] = HistoryEntry {
+                path: path.to_string(),
+                params: HashMap::new(),
+            };
+        } else {
+            r.history.push(HistoryEntry {
+                path: path.to_string(),
+                params: HashMap::new(),
+            });
+            r.history_index = r.history.len() - 1;
+        }
+    }
+
+    /// Navigate back in history (equivalent to `@navigate.back()`).
+    pub fn back(&self) {
+        self.router.lock().unwrap().navigate_back();
+    }
+
+    /// Navigate forward in history (equivalent to `@navigate.forward()`).
+    pub fn forward(&self) {
+        self.router.lock().unwrap().navigate_forward();
+    }
+
+    /// Current path of the active history entry.
+    pub fn current_path(&self) -> String {
+        let r = self.router.lock().unwrap();
+        r.history
+            .get(r.history_index)
+            .map(|e| e.path.clone())
+            .unwrap_or_else(|| "/".to_string())
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ScreensWatcher — dev-mode file watcher for the screens/ directory
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Callback type for screen change events.
+pub type ScreenChangeCallback = Arc<dyn Fn(ScreenChangeEvent) + Send + Sync>;
+
+#[derive(Debug, Clone)]
+pub struct ScreenChangeEvent {
+    /// The file that changed.
+    pub path: PathBuf,
+    pub kind: ScreenChangeKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScreenChangeKind {
+    Created,
+    Modified,
+    Removed,
+}
+
+/// Watches a `screens/` directory and invokes callbacks when `.atom` files
+/// are created, modified, or removed.  Designed for dev-mode hot-reload.
+pub struct ScreensWatcher {
+    _watcher: Box<dyn Watcher + Send>,
+    screens_dir: PathBuf,
+}
+
+impl ScreensWatcher {
+    /// Start watching `screens_dir`.  `on_change` is called on every relevant event.
+    pub fn new(
+        screens_dir: impl Into<PathBuf>,
+        on_change: ScreenChangeCallback,
+    ) -> Result<Self, notify::Error> {
+        let screens_dir = screens_dir.into();
+        let screens_dir_clone = screens_dir.clone();
+
+        let mut watcher = notify::recommended_watcher(move |res: notify::Result<Event>| {
+            if let Ok(event) = res {
+                let kind = match event.kind {
+                    EventKind::Create(_) => ScreenChangeKind::Created,
+                    EventKind::Modify(_) => ScreenChangeKind::Modified,
+                    EventKind::Remove(_) => ScreenChangeKind::Removed,
+                    _ => return,
+                };
+
+                for path in event.paths {
+                    if path.extension().map(|e| e == "atom").unwrap_or(false) {
+                        on_change(ScreenChangeEvent {
+                            path: path.clone(),
+                            kind: kind.clone(),
+                        });
+                    }
+                }
+            }
+        })?;
+
+        watcher.watch(&screens_dir_clone, RecursiveMode::Recursive)?;
+
+        Ok(Self {
+            _watcher: Box::new(watcher),
+            screens_dir,
+        })
+    }
+
+    pub fn screens_dir(&self) -> &Path {
+        &self.screens_dir
+    }
+}
+
+/// Convenience: create a watcher that keeps the router in sync with the filesystem.
+pub fn watch_and_sync(
+    screens_dir: impl Into<PathBuf>,
+    router: Arc<Mutex<Router>>,
+) -> Result<ScreensWatcher, notify::Error> {
+    let dir = screens_dir.into();
+    let dir_clone = dir.clone();
+
+    ScreensWatcher::new(dir, Arc::new(move |event: ScreenChangeEvent| {
+        let mut r = router.lock().unwrap();
+        match event.kind {
+            ScreenChangeKind::Created | ScreenChangeKind::Modified => {
+                // Re-scan to pick up the new/changed screen.
+                let _ = r.scan_screens(&dir_clone);
+            }
+            ScreenChangeKind::Removed => {
+                // Remove routes whose screen path matches.
+                let path_str = event.path.to_string_lossy().to_string();
+                r.routes.retain(|rt| rt.screen != path_str);
+                r.layouts.retain(|rt| rt.screen != path_str);
+            }
+        }
+    }))
 }
 
 #[derive(Debug, Clone)]

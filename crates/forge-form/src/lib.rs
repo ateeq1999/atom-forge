@@ -62,7 +62,7 @@ impl<T: Default> Default for FieldState<T> {
 }
 
 pub struct FormHandle<T> {
-    state: FormState<T>,
+    pub state: FormState<T>,
     validator: FormValidator,
     config: FormConfig,
 }
@@ -525,6 +525,167 @@ impl Default for FormConfig {
             validate_on: ValidationTrigger::OnBlur,
             debounce_ms: 300,
         }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @form directive — injects FormContext into template scope as `name.*`
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Serialisable snapshot of a form — what `@form(FormStruct, as: name)` injects
+/// into the template context under `name`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FormContext {
+    /// Per-field state serialised as `{ value, error, touched, dirty }`.
+    pub fields: HashMap<String, FieldContext>,
+    pub is_valid: bool,
+    pub is_submitting: bool,
+    /// All current validation errors as `{ field_name: error_message }`.
+    pub errors: HashMap<String, String>,
+    pub is_dirty: bool,
+}
+
+/// Per-field context exposed to templates.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FieldContext {
+    pub value: String,
+    pub error: Option<String>,
+    pub touched: bool,
+    pub dirty: bool,
+}
+
+impl From<&FieldState<String>> for FieldContext {
+    fn from(s: &FieldState<String>) -> Self {
+        Self {
+            value: s.value.clone(),
+            error: s.error.clone(),
+            touched: s.touched,
+            dirty: s.dirty,
+        }
+    }
+}
+
+impl<T> From<&FormState<T>> for FormContext {
+    fn from(state: &FormState<T>) -> Self {
+        Self {
+            fields: state
+                .fields
+                .iter()
+                .map(|(k, v)| (k.clone(), FieldContext::from(v)))
+                .collect(),
+            is_valid: state.is_valid,
+            is_submitting: state.is_submitting,
+            errors: state.errors.clone(),
+            is_dirty: state.is_dirty,
+        }
+    }
+}
+
+/// Thread-safe form state that can be shared between the directive and event handlers.
+pub type SharedForm<T> = Arc<RwLock<FormHandle<T>>>;
+
+/// Directive handler for `@form(FormHandle, as: alias)`.
+///
+/// Serialise the current form state to JSON so Atom Engine can expose it to
+/// templates as `alias.fields.field_name.value`, `alias.errors`, etc.
+pub struct FormDirective<T> {
+    handle: SharedForm<T>,
+}
+
+impl<T: Default + Send + Sync + 'static> FormDirective<T> {
+    pub fn new(handle: SharedForm<T>) -> Self {
+        Self { handle }
+    }
+
+    /// Snapshot the current form state as `serde_json::Value`.
+    pub async fn snapshot(&self) -> serde_json::Value
+    where
+        T: Serialize,
+    {
+        let guard = self.handle.read().await;
+        let ctx = FormContext::from(guard.get_state());
+        serde_json::to_value(ctx).unwrap_or(serde_json::Value::Null)
+    }
+
+    /// Update a field value (called on input change events).
+    pub async fn set_field(&self, field: &str, value: String) {
+        self.handle.write().await.set_field_value(field, value);
+    }
+
+    /// Mark a field as touched (called on blur events).
+    pub async fn touch_field(&self, field: &str) {
+        if let Some(f) = self.handle.write().await.state.fields.get_mut(field) {
+            f.mark_touched();
+        }
+    }
+
+    /// Validate a single field and return its error (if any).
+    pub async fn validate_field(&self, field: &str) -> Option<String> {
+        self.handle.write().await.validate_field(field)
+    }
+
+    /// Validate all fields; returns `true` if the form is valid.
+    pub async fn validate_all(&self) -> bool {
+        self.handle.write().await.validate_all()
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @bind directive — reactive two-way binding between a field and an input widget
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Represents a `@bind(value: form.field_name.value)` binding.
+///
+/// `BindDirective` provides:
+/// - `current_value()` — the current field value (for rendering)
+/// - `on_change(new_value)` — called when the user edits the input
+/// - `on_blur()` — called when the input loses focus (triggers per-field validation)
+pub struct BindDirective<T: Default + Send + Sync + 'static> {
+    form: SharedForm<T>,
+    field_name: String,
+}
+
+impl<T: Default + Send + Sync + 'static> BindDirective<T> {
+    pub fn new(form: SharedForm<T>, field_name: impl Into<String>) -> Self {
+        Self {
+            form,
+            field_name: field_name.into(),
+        }
+    }
+
+    /// Current field value for rendering.
+    pub async fn current_value(&self) -> String {
+        let guard = self.form.read().await;
+        guard
+            .get_field_state(&self.field_name)
+            .map(|f| f.value.clone())
+            .unwrap_or_default()
+    }
+
+    /// Called when the user changes the input value.
+    pub async fn on_change(&self, value: String) {
+        self.form
+            .write()
+            .await
+            .set_field_value(&self.field_name, value);
+    }
+
+    /// Called when the input loses focus (triggers validation for this field).
+    pub async fn on_blur(&self) {
+        let mut guard = self.form.write().await;
+        if let Some(f) = guard.state.fields.get_mut(&self.field_name) {
+            f.mark_touched();
+        }
+        guard.validate_field(&self.field_name);
+    }
+
+    /// Current validation error (if any).
+    pub async fn error(&self) -> Option<String> {
+        self.form
+            .read()
+            .await
+            .get_field_state(&self.field_name)
+            .and_then(|f| f.error.clone())
     }
 }
 

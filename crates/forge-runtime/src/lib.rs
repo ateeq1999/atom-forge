@@ -9,6 +9,7 @@ pub mod i18n;
 pub mod lifecycle;
 pub mod observability;
 pub mod plugin;
+pub mod query;
 pub mod renderer;
 pub mod signals;
 pub mod store;
@@ -33,13 +34,17 @@ pub use forge_native::{
 // Developer tooling — provided by forge-devtools
 pub use forge_devtools::{
     AnimationInfo, AnimationPanel, AnimationStatus, DevTools, FrameTime,
-    HotReloader, PerformancePanel, QueryInfo, QueryPanel, StorePanel,
-    StoreSnapshot, WidgetInfo, WidgetInspector, WidgetPosition, WidgetSize,
+    HotReloadAction, HotReloader, PerformancePanel, QueryInfo, QueryPanel, StorePanel,
+    StoreSnapshot, TypedHotReloader, WidgetInfo, WidgetInspector, WidgetPosition, WidgetSize,
 };
 
 // Offline sync — provided by forge-sync
 pub use forge_sync::{
     ConflictPolicy, ConflictResolver, ConnectionStatus, Mutation, OfflineManager, SyncQueue,
+};
+
+pub use theme::{
+    parse_theme_config, ColorPalette, ThemeConfig, ThemeManager, ThemeMode,
 };
 
 pub use computed::{ComputedProperty, ComputedRegistry};
@@ -53,6 +58,16 @@ pub use dragdrop::{
 };
 
 pub use i18n::{I18n, I18nDirective};
+
+pub use window::exports::{
+    SystemTray, TrayManager, TrayMenuItem, WindowConfig, WindowController, WindowEvent,
+    WindowEventType, WindowHooks, WindowInfo, WindowManager,
+};
+
+pub use query::{
+    MutationContext, MutationDef, MutationRegistry, QueryCache, QueryContext, QueryDirective,
+    QueryKey, QueryRegistry, QueryState, SubscriptionContext,
+};
 
 pub use store::{
     InMemoryStore, PersistedStore, Persister, Store, StoreBuilder, StoreDevtools, StoreRegistry,
@@ -93,18 +108,6 @@ pub struct Computed<T> {
 
 #[derive(Debug, Clone)]
 pub struct Effect;
-
-#[derive(Debug, Clone)]
-pub struct Theme {
-    pub name: String,
-    pub colors: ThemeColors,
-}
-
-#[derive(Debug, Clone)]
-pub struct ThemeColors {
-    pub background: String,
-    pub foreground: String,
-}
 
 pub struct TokenResolver;
 
@@ -164,6 +167,9 @@ pub struct AtomForge {
     screens_dir: String,
     components_dir: String,
     database_url: Option<String>,
+    theme_config: ThemeConfig,
+    plugins: Vec<Box<dyn plugin::ForgePlugin>>,
+    tray: Option<SystemTray>,
 }
 
 impl AtomForge {
@@ -172,6 +178,9 @@ impl AtomForge {
             screens_dir: "screens/".into(),
             components_dir: "components/".into(),
             database_url: None,
+            theme_config: ThemeConfig::default(),
+            plugins: Vec::new(),
+            tray: None,
         }
     }
 
@@ -190,12 +199,46 @@ impl AtomForge {
         self
     }
 
+    /// Override the theme (e.g. parsed from `forge.toml`).
+    pub fn theme(mut self, config: ThemeConfig) -> Self {
+        self.theme_config = config;
+        self
+    }
+
+    /// Install a plugin (called in registration order).
+    pub fn plugin(mut self, p: impl plugin::ForgePlugin + 'static) -> Self {
+        self.plugins.push(Box::new(p));
+        self
+    }
+
+    /// Configure the system tray (optional).
+    pub fn system_tray(mut self, tray: SystemTray) -> Self {
+        self.tray = Some(tray);
+        self
+    }
+
     pub async fn run(self) {
-        // Runtime entry — initialise widget tree, event loop, and render pipeline.
-        // Full implementation wires Atom Engine templates → wgpu render loop.
-        println!(
-            "Atom Forge starting (screens: {}, components: {})",
-            self.screens_dir, self.components_dir
+        // Initialise plugin registry and install all registered plugins.
+        let mut registry = plugin::PluginRegistry::new();
+        for p in self.plugins {
+            if let Err(e) = registry.register(p) {
+                tracing::warn!("Plugin install error: {e}");
+            }
+        }
+
+        // Initialise theme manager.
+        let _theme = ThemeManager::new(self.theme_config);
+
+        // Initialise window controller (with optional tray).
+        let _window_ctrl = match self.tray {
+            Some(tray) => WindowController::new().with_tray(tray),
+            None => WindowController::new(),
+        };
+
+        tracing::info!(
+            screens = %self.screens_dir,
+            components = %self.components_dir,
+            "Atom Forge starting"
         );
     }
 }

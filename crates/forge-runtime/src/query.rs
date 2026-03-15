@@ -176,11 +176,14 @@ impl QueryCache {
     }
 
     pub fn get(&self, key: &QueryKey) -> Option<serde_json::Value> {
+        self.entries.get(key).map(|entry| entry.data.clone())
+    }
+
+    /// Returns cached data together with its staleness status.
+    pub fn get_with_status(&self, key: &QueryKey) -> Option<(serde_json::Value, bool)> {
         self.entries.get(key).map(|entry| {
-            if entry.fetched_at.elapsed() > self.default_ttl {
-                entry.stale = true;
-            }
-            entry.data.clone()
+            let is_stale = entry.fetched_at.elapsed() > self.default_ttl;
+            (entry.data.clone(), is_stale)
         })
     }
 
@@ -238,6 +241,259 @@ pub struct MutationState<T> {
     pub is_loading: bool,
     pub data: Option<T>,
     pub error: Option<String>,
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @query directive — inject query state into a template context
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Represents the live state exposed to templates via `@query(fn, args, as: name)`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QueryContext {
+    /// `"loading"` | `"error"` | `"success"` | `"stale"`
+    pub status: String,
+    pub data: serde_json::Value,
+    pub error: Option<String>,
+    pub is_fetching: bool,
+}
+
+impl QueryContext {
+    pub fn loading() -> Self {
+        Self {
+            status: "loading".into(),
+            data: serde_json::Value::Null,
+            error: None,
+            is_fetching: true,
+        }
+    }
+
+    pub fn success(data: serde_json::Value) -> Self {
+        Self {
+            status: "success".into(),
+            data,
+            error: None,
+            is_fetching: false,
+        }
+    }
+
+    pub fn stale(data: serde_json::Value) -> Self {
+        Self {
+            status: "stale".into(),
+            data,
+            error: None,
+            is_fetching: true,
+        }
+    }
+
+    pub fn error(msg: impl Into<String>) -> Self {
+        Self {
+            status: "error".into(),
+            data: serde_json::Value::Null,
+            error: Some(msg.into()),
+            is_fetching: false,
+        }
+    }
+}
+
+/// Directive handler for `@query(fn_name, args, as: alias)`.
+///
+/// Checks the cache; returns `QueryContext::stale` (background refetch) if
+/// data is present but expired, `QueryContext::loading` if absent.
+pub struct QueryDirective {
+    registry: Arc<tokio::sync::RwLock<QueryRegistry>>,
+}
+
+impl QueryDirective {
+    pub fn new(registry: Arc<tokio::sync::RwLock<QueryRegistry>>) -> Self {
+        Self { registry }
+    }
+
+    /// Synchronously resolve from cache.  Returns `None` if a full async
+    /// fetch is required (caller should spawn one and render with loading state).
+    pub fn resolve_cached(
+        &self,
+        name: &str,
+        vars: &HashMap<String, serde_json::Value>,
+    ) -> Option<QueryContext> {
+        // We can't await here, so use `try_read` and check the cache synchronously.
+        let guard = self.registry.try_read().ok()?;
+        let key = QueryKey::new(name).with_vars(vars.clone());
+        match guard.cache().get_with_status(&key) {
+            Some((data, false)) => Some(QueryContext::success(data)),
+            Some((data, true)) => Some(QueryContext::stale(data)),
+            None => None,
+        }
+    }
+
+    /// Async: execute the query (populating or refreshing the cache) and return
+    /// the result as a `QueryContext`.
+    pub async fn execute(
+        &self,
+        name: &str,
+        vars: serde_json::Value,
+    ) -> QueryContext {
+        let result = self.registry.read().await.execute(name, vars).await;
+        match result {
+            Ok(data) => {
+                // Write back to cache.
+                let key = QueryKey::new(name);
+                self.registry.write().await.cache_mut().set(key, data.clone());
+                QueryContext::success(data)
+            }
+            Err(e) => QueryContext::error(e),
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @mutation directive
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Live state for `@mutation(fn, as: name)`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MutationContext {
+    pub is_loading: bool,
+    pub data: serde_json::Value,
+    pub error: Option<String>,
+}
+
+impl MutationContext {
+    pub fn idle() -> Self {
+        Self { is_loading: false, data: serde_json::Value::Null, error: None }
+    }
+}
+
+pub type MutationFnDyn = Arc<
+    dyn Fn(serde_json::Value) -> std::pin::Pin<Box<dyn Future<Output = Result<serde_json::Value, String>> + Send>>
+        + Send
+        + Sync,
+>;
+
+/// Registry entry for a named async mutation.
+pub struct MutationDef {
+    pub name: String,
+    pub mutation_fn: MutationFnDyn,
+    /// Query names to invalidate on success.
+    pub invalidates: Vec<String>,
+}
+
+impl MutationDef {
+    pub fn new(
+        name: &str,
+        f: impl Fn(serde_json::Value) -> std::pin::Pin<Box<dyn Future<Output = Result<serde_json::Value, String>> + Send>>
+            + Send
+            + Sync
+            + 'static,
+    ) -> Self {
+        Self {
+            name: name.to_string(),
+            mutation_fn: Arc::new(f),
+            invalidates: Vec::new(),
+        }
+    }
+
+    pub fn invalidates(mut self, queries: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.invalidates = queries.into_iter().map(|s| s.into()).collect();
+        self
+    }
+}
+
+pub struct MutationRegistry {
+    defs: HashMap<String, MutationDef>,
+    /// Shared query registry so mutations can invalidate caches.
+    query_registry: Arc<tokio::sync::RwLock<QueryRegistry>>,
+}
+
+impl MutationRegistry {
+    pub fn new(query_registry: Arc<tokio::sync::RwLock<QueryRegistry>>) -> Self {
+        Self {
+            defs: HashMap::new(),
+            query_registry,
+        }
+    }
+
+    pub fn register(&mut self, def: MutationDef) {
+        self.defs.insert(def.name.clone(), def);
+    }
+
+    /// Execute a mutation, invalidate caches, and return the result context.
+    pub async fn mutate(&self, name: &str, input: serde_json::Value) -> MutationContext {
+        let def = match self.defs.get(name) {
+            Some(d) => d,
+            None => return MutationContext { is_loading: false, data: serde_json::Value::Null, error: Some(format!("Mutation '{}' not found", name)) },
+        };
+
+        let result = (def.mutation_fn)(input).await;
+
+        match result {
+            Ok(data) => {
+                // Invalidate referenced query caches.
+                let mut qr = self.query_registry.write().await;
+                for q in &def.invalidates {
+                    qr.cache_mut().invalidate(&QueryKey::new(q));
+                }
+                MutationContext { is_loading: false, data, error: None }
+            }
+            Err(e) => MutationContext { is_loading: false, data: serde_json::Value::Null, error: Some(e) },
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @subscribe directive
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Live state for `@subscribe(fn, args, as: name)`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubscriptionContext {
+    /// `"idle"` | `"active"` | `"error"` | `"complete"`
+    pub status: String,
+    pub data: serde_json::Value,
+    pub error: Option<String>,
+}
+
+impl SubscriptionContext {
+    pub fn idle() -> Self {
+        Self { status: "idle".into(), data: serde_json::Value::Null, error: None }
+    }
+
+    pub fn active(data: serde_json::Value) -> Self {
+        Self { status: "active".into(), data, error: None }
+    }
+
+    pub fn error(msg: impl Into<String>) -> Self {
+        Self { status: "error".into(), data: serde_json::Value::Null, error: Some(msg.into()) }
+    }
+
+    pub fn complete() -> Self {
+        Self { status: "complete".into(), data: serde_json::Value::Null, error: None }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QueryRegistry cache_mut accessor (needed by QueryDirective)
+// ─────────────────────────────────────────────────────────────────────────────
+
+impl QueryRegistry {
+    pub fn cache_mut(&mut self) -> &mut QueryCache {
+        &mut self.cache
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QueryDefDyn impl for QueryDef<T>
+// ─────────────────────────────────────────────────────────────────────────────
+
+impl<T: Clone + Send + Sync + Serialize + 'static> QueryDefDyn for QueryDef<T> {
+    fn execute(&self, vars: serde_json::Value) -> BoxFuture<Result<serde_json::Value, String>> {
+        let vars_map: HashMap<String, serde_json::Value> = vars
+            .as_object()
+            .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+            .unwrap_or_default();
+        let result = (self.query_fn)(vars_map)
+            .map(|v| serde_json::to_value(v).unwrap_or_default());
+        Box::pin(async move { result })
+    }
 }
 
 #[cfg(test)]

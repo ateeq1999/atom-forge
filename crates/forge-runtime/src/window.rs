@@ -368,9 +368,262 @@ mod tests {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Window focus/blur hooks — @on_window_focus / @on_window_blur
+// ─────────────────────────────────────────────────────────────────────────────
+
+pub type WindowHookFn = Box<dyn Fn(&str) + Send + Sync>;
+
+pub struct WindowHooks {
+    focus_hooks: Vec<WindowHookFn>,
+    blur_hooks: Vec<WindowHookFn>,
+    close_hooks: Vec<WindowHookFn>,
+}
+
+impl WindowHooks {
+    pub fn new() -> Self {
+        Self {
+            focus_hooks: Vec::new(),
+            blur_hooks: Vec::new(),
+            close_hooks: Vec::new(),
+        }
+    }
+
+    /// Register `@on_window_focus` handler — called with the focused window ID.
+    pub fn on_focus(&mut self, cb: impl Fn(&str) + Send + Sync + 'static) {
+        self.focus_hooks.push(Box::new(cb));
+    }
+
+    /// Register `@on_window_blur` handler — called with the blurred window ID.
+    pub fn on_blur(&mut self, cb: impl Fn(&str) + Send + Sync + 'static) {
+        self.blur_hooks.push(Box::new(cb));
+    }
+
+    /// Register a close handler — called when a window is closed.
+    pub fn on_close(&mut self, cb: impl Fn(&str) + Send + Sync + 'static) {
+        self.close_hooks.push(Box::new(cb));
+    }
+
+    /// Dispatch a window event to all registered hooks.
+    pub fn dispatch(&self, event: &WindowEvent) {
+        match event.event_type {
+            WindowEventType::Focus => {
+                for cb in &self.focus_hooks {
+                    cb(&event.window_id);
+                }
+            }
+            WindowEventType::Blur => {
+                for cb in &self.blur_hooks {
+                    cb(&event.window_id);
+                }
+            }
+            WindowEventType::Close => {
+                for cb in &self.close_hooks {
+                    cb(&event.window_id);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Default for WindowHooks {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// System tray extended — hide_to_tray / show_from_tray
+// ─────────────────────────────────────────────────────────────────────────────
+
+pub struct TrayManager {
+    tray: SystemTray,
+    is_visible: bool,
+    hidden_window_ids: Vec<String>,
+}
+
+impl TrayManager {
+    pub fn new(tray: SystemTray) -> Self {
+        Self {
+            tray,
+            is_visible: true,
+            hidden_window_ids: Vec::new(),
+        }
+    }
+
+    /// Hide all windows to the tray. Records which windows were hidden.
+    pub fn hide_to_tray(&mut self, manager: &mut WindowManager) {
+        self.hidden_window_ids.clear();
+        for info in manager.list_windows() {
+            self.hidden_window_ids.push(info.id.clone());
+        }
+        self.is_visible = false;
+        tracing::debug!("Hidden {} window(s) to tray", self.hidden_window_ids.len());
+    }
+
+    /// Restore previously hidden windows from the tray.
+    pub fn show_from_tray(&mut self, manager: &mut WindowManager) {
+        for id in &self.hidden_window_ids {
+            manager.focus_window(id);
+        }
+        self.hidden_window_ids.clear();
+        self.is_visible = true;
+        tracing::debug!("Restored windows from tray");
+    }
+
+    pub fn is_visible(&self) -> bool {
+        self.is_visible
+    }
+
+    pub fn tray(&self) -> &SystemTray {
+        &self.tray
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// forge.open_window / forge.close_window integration helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// High-level window controller exposed from `AtomForge`.
+/// Wraps `WindowManager` + `WindowHooks` + optional `TrayManager`.
+pub struct WindowController {
+    manager: WindowManager,
+    hooks: WindowHooks,
+    tray: Option<TrayManager>,
+}
+
+impl WindowController {
+    pub fn new() -> Self {
+        Self {
+            manager: WindowManager::new(),
+            hooks: WindowHooks::new(),
+            tray: None,
+        }
+    }
+
+    pub fn with_tray(mut self, tray: SystemTray) -> Self {
+        self.tray = Some(TrayManager::new(tray));
+        self
+    }
+
+    /// Open a new window and dispatch focus hooks for it.
+    pub fn open_window(&mut self, config: WindowConfig) -> String {
+        let id = self.manager.open_window(config);
+        self.hooks.dispatch(&WindowEvent {
+            window_id: id.clone(),
+            event_type: WindowEventType::Focus,
+        });
+        id
+    }
+
+    /// Close a window and dispatch close + blur hooks for it.
+    pub fn close_window(&mut self, id: &str) -> bool {
+        self.hooks.dispatch(&WindowEvent {
+            window_id: id.to_string(),
+            event_type: WindowEventType::Blur,
+        });
+        self.hooks.dispatch(&WindowEvent {
+            window_id: id.to_string(),
+            event_type: WindowEventType::Close,
+        });
+        self.manager.close_window(id)
+    }
+
+    /// Register `@on_window_focus` callback.
+    pub fn on_window_focus(&mut self, cb: impl Fn(&str) + Send + Sync + 'static) {
+        self.hooks.on_focus(cb);
+    }
+
+    /// Register `@on_window_blur` callback.
+    pub fn on_window_blur(&mut self, cb: impl Fn(&str) + Send + Sync + 'static) {
+        self.hooks.on_blur(cb);
+    }
+
+    /// Hide all windows to the system tray.
+    pub fn hide_to_tray(&mut self) {
+        if let Some(ref mut tray) = self.tray {
+            tray.hide_to_tray(&mut self.manager);
+        }
+    }
+
+    /// Restore windows from the system tray.
+    pub fn show_from_tray(&mut self) {
+        if let Some(ref mut tray) = self.tray {
+            tray.show_from_tray(&mut self.manager);
+        }
+    }
+
+    pub fn manager(&self) -> &WindowManager {
+        &self.manager
+    }
+
+    pub fn manager_mut(&mut self) -> &mut WindowManager {
+        &mut self.manager
+    }
+}
+
+impl Default for WindowController {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod window_controller_tests {
+    use super::*;
+
+    #[test]
+    fn test_open_and_close_window() {
+        let mut ctrl = WindowController::new();
+        let id = ctrl.open_window(WindowConfig::new().title("Test"));
+        assert!(ctrl.manager().get_window(&id).is_some());
+
+        let closed = ctrl.close_window(&id);
+        assert!(closed);
+        assert!(ctrl.manager().get_window(&id).is_none());
+    }
+
+    #[test]
+    fn test_focus_blur_hooks_on_open_close() {
+        use std::sync::{Arc, Mutex};
+
+        let log: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+
+        let mut ctrl = WindowController::new();
+
+        let log_focus = log.clone();
+        ctrl.on_window_focus(move |id| log_focus.lock().unwrap().push(format!("focus:{id}")));
+
+        let log_blur = log.clone();
+        ctrl.on_window_blur(move |id| log_blur.lock().unwrap().push(format!("blur:{id}")));
+
+        let id = ctrl.open_window(WindowConfig::new());
+        ctrl.close_window(&id);
+
+        let events = log.lock().unwrap();
+        assert!(events.iter().any(|e| e.starts_with("focus:")));
+        assert!(events.iter().any(|e| e.starts_with("blur:")));
+    }
+
+    #[test]
+    fn test_hide_show_tray() {
+        let tray = SystemTray::new().tooltip("Test App");
+        let mut ctrl = WindowController::new().with_tray(tray);
+
+        ctrl.open_window(WindowConfig::new().title("Main"));
+        ctrl.hide_to_tray();
+
+        assert!(!ctrl.tray.as_ref().unwrap().is_visible());
+
+        ctrl.show_from_tray();
+        assert!(ctrl.tray.as_ref().unwrap().is_visible());
+    }
+}
+
 pub mod exports {
     pub use super::{
-        SystemTray, TrayMenuItem, WindowConfig, WindowEvent, WindowEventType, WindowInfo,
-        WindowManager,
+        SystemTray, TrayManager, TrayMenuItem, WindowConfig, WindowController, WindowEvent,
+        WindowEventType, WindowHooks, WindowInfo, WindowManager,
     };
 }

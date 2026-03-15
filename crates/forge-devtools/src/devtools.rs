@@ -82,6 +82,132 @@ impl Default for HotReloader {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Typed hot-reload actions based on which file changed
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HotReloadAction {
+    /// A `.atom` template changed — re-parse and re-render affected screens.
+    TemplateChanged { path: PathBuf },
+    /// A `.rs` source file changed — run `cargo check`, recompile if clean.
+    SourceChanged { path: PathBuf },
+    /// `forge.toml` changed — reload theme tokens and app config.
+    ConfigChanged,
+    /// Any other file changed (assets, i18n, etc.).
+    AssetChanged { path: PathBuf },
+}
+
+impl HotReloadAction {
+    fn from_path(path: &Path) -> Self {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+
+        if name == "forge.toml" {
+            HotReloadAction::ConfigChanged
+        } else if ext == "atom" {
+            HotReloadAction::TemplateChanged {
+                path: path.to_path_buf(),
+            }
+        } else if ext == "rs" {
+            HotReloadAction::SourceChanged {
+                path: path.to_path_buf(),
+            }
+        } else {
+            HotReloadAction::AssetChanged {
+                path: path.to_path_buf(),
+            }
+        }
+    }
+}
+
+pub type TypedReloadCallback = Arc<dyn Fn(HotReloadAction) + Send + Sync>;
+
+/// Extended hot-reloader that dispatches typed actions.
+pub struct TypedHotReloader {
+    inner: HotReloader,
+    callbacks: Vec<TypedReloadCallback>,
+}
+
+impl TypedHotReloader {
+    pub fn new() -> Self {
+        Self {
+            inner: HotReloader::new(),
+            callbacks: Vec::new(),
+        }
+    }
+
+    /// Watch a directory or file.
+    pub fn watch(&mut self, path: impl AsRef<Path>) -> Result<(), String> {
+        self.inner.watch(path)
+    }
+
+    /// Convenience: watch all standard Forge project directories.
+    ///
+    /// Watches `screens/`, `components/`, `src/`, and `forge.toml` in one call.
+    pub fn watch_project(&mut self, project_root: impl AsRef<Path>) -> Result<(), String> {
+        let root = project_root.as_ref();
+
+        for dir in &["screens", "components", "src"] {
+            let p = root.join(dir);
+            if p.exists() {
+                self.inner.watch(&p)?;
+            }
+        }
+
+        let config = root.join("forge.toml");
+        if config.exists() {
+            self.inner.watch(config)?;
+        }
+
+        Ok(())
+    }
+
+    /// Register a callback that receives typed reload actions.
+    pub fn on_action(&mut self, cb: impl Fn(HotReloadAction) + Send + Sync + 'static) {
+        self.callbacks.push(Arc::new(cb));
+    }
+
+    /// Poll for pending file events and dispatch typed callbacks.
+    /// Call this in a loop (e.g., once per frame in dev mode).
+    pub fn tick(&self) {
+        for path in self.inner.poll() {
+            let action = HotReloadAction::from_path(&path);
+            for cb in &self.callbacks {
+                cb(action.clone());
+            }
+        }
+    }
+
+    /// Start a background `tokio` task that polls every `interval`.
+    /// Returns a `tokio::task::JoinHandle` that the caller can cancel.
+    pub fn start_background(
+        self,
+        interval: Duration,
+    ) -> (Arc<Mutex<Self>>, tokio::task::JoinHandle<()>) {
+        let shared = Arc::new(Mutex::new(self));
+        let shared_clone = shared.clone();
+
+        let handle = tokio::spawn(async move {
+            loop {
+                {
+                    let reloader = shared_clone.lock().unwrap();
+                    reloader.tick();
+                }
+                tokio::time::sleep(interval).await;
+            }
+        });
+
+        (shared, handle)
+    }
+}
+
+impl Default for TypedHotReloader {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 pub struct DevTools {
     enabled: bool,
     overlay_open: bool,

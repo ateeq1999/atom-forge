@@ -9,6 +9,6 @@ pub mod devtools;
 
 pub use devtools::{
     AnimationInfo, AnimationPanel, AnimationStatus, DevTools, FrameTime,
-    HotReloader, PerformancePanel, QueryInfo, QueryPanel, StorePanel,
-    StoreSnapshot, WidgetInfo, WidgetInspector, WidgetPosition, WidgetSize,
+    HotReloadAction, HotReloader, PerformancePanel, QueryInfo, QueryPanel, StorePanel,
+    StoreSnapshot, TypedHotReloader, WidgetInfo, WidgetInspector, WidgetPosition, WidgetSize,
 };
