@@ -629,11 +629,11 @@
 ## Deferred / P3 Backlog
 
 - [x] Clipboard API
-- [ ] Phase 14.3 — `forge-ls` Language Server (partial - diagnostics, completions, hover done)
+- [x] Phase 14.3 — `forge-ls` Language Server (diagnostics, completions, hover, goto definition)
 - [ ] Phase 23 — Distribution and Build (full implementation)
 - [ ] Phase 25 — Documentation (full implementation)
-- [ ] `@computed` computed properties
-- [ ] Search params router
+- [x] `@computed` computed properties
+- [x] Search params router
 - [x] WebSocket / IPC bridge to child processes
 - [x] Native OS notifications (`notify-rust` crate)
 - [x] Global keyboard shortcuts

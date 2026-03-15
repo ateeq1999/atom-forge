@@ -26,6 +26,9 @@ pub mod ipc;
 pub mod window_decorations;
 pub mod print;
 pub mod pdf;
+pub mod computed;
+
+pub use computed::{ComputedProperty, ComputedRegistry};
 
 pub use print::{PrintJob, PrintJobStatus, PrintManager, PrintOptions, PrintOrientation, PrintPaperSize, PrinterInfo};
 pub use pdf::{PdfDocument, PdfExporter, PdfOptions, PdfOrientation, PdfPaperSize, PdfPage, PdfPageContent};
