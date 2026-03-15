@@ -1,5 +1,5 @@
 [package]
-name = "atom-forge-runtime"
+name = "forge-runtime"
 description = "Core runtime for Atom Forge - widget tree, signals, rendering"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
-atom-forge-templates.workspace = true
+forge-templates.workspace = true
 taffy.workspace = true
 wgpu.workspace = true
 cosmic-text.workspace = true

@@ -1,5 +1,5 @@
 [package]
-name = "forge-forms"
+name = "forge-form"
 description = "Form validation system for Atom Forge"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
-atom-forge-runtime.workspace = true
+forge-runtime.workspace = true
 regex = "1.10"
 tokio.workspace = true
 serde.workspace = true

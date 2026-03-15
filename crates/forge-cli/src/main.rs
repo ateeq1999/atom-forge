@@ -340,7 +340,7 @@ level = "info"
 
 #[tokio::main]
 async fn main() {{
-    atom_forge_runtime::AtomForge::new()
+    forge_runtime::AtomForge::new()
         .screens("screens/")
         .components("components/")
         .run()
@@ -710,7 +710,7 @@ fn generate_store(name: &str) {
     let content = format!(
         r#"//! {store_name} store
 
-use atom_forge_runtime::prelude::*;
+use forge_runtime::prelude::*;
 
 #[forge_store("{name}")]
 pub struct {store_name}Store {{
@@ -781,7 +781,7 @@ fn generate_query(name: &str) {
     let content = format!(
         r#"//! {query_name} queries
 
-use atom_forge_runtime::prelude::*;
+use forge_runtime::prelude::*;
 
 #[forge_query]
 pub async fn {name}() -> Result<serde_json::Value, DbError> {{
@@ -842,7 +842,7 @@ fn generate_form(name: &str) {
     let content = format!(
         r#"//! {form_name} form
 
-use atom_forge_runtime::prelude::*;
+use forge_runtime::prelude::*;
 
 #[forge_form]
 pub struct {form_name}Form {{

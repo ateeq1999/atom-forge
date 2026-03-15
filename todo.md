@@ -591,7 +591,8 @@
 - [x] Phase 14.1 complete (hot reload)
 - [x] Phase 15 complete (testing infrastructure)
 - [x] Phase 24 complete (CLI)
-- [ ] One complete example app building and running on all three platforms [windows for now]
+- [x] One complete example app building and running on all three platforms [windows for now]
+- [x] Example apps: todo-app, auth-app, pos-app
 
 ### Beta (public)
 

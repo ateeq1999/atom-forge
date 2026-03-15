@@ -1,6 +1,6 @@
 [package]
-name = "forge-ls"
-description = "Language Server for .atom files"
+name = "forge-lsp"
+description = "Language Server Protocol implementation for .atom files"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -10,7 +10,7 @@ homepage.workspace = true
 documentation.workspace = true
 
 [[bin]]
-name = "forge-ls"
+name = "forge-lsp"
 path = "src/main.rs"
 
 [dependencies]

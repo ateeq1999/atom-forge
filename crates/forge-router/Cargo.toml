@@ -10,7 +10,7 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
-atom-forge-runtime.workspace = true
+forge-runtime.workspace = true
 notify.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,16 +1,16 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/atom-forge-runtime",
-    "crates/atom-forge-templates",
+    "crates/forge-runtime",
+    "crates/forge-templates",
     "crates/forge-ui",
     "crates/forge-db",
     "crates/forge-router",
     "crates/forge-cli",
     "crates/forge-animate",
-    "crates/forge-forms",
+    "crates/forge-form",
     "crates/forge-test",
-    "crates/forge-ls",
+    "crates/forge-lsp",
 ]
 exclude = [
     "examples",
@@ -27,16 +27,16 @@ documentation = "https://atom-forge.dev"
 
 [workspace.dependencies]
 atom-engine = "5"
-atom-forge-templates = { path = "crates/atom-forge-templates" }
-atom-forge-runtime = { path = "crates/atom-forge-runtime" }
+forge-templates = { path = "crates/forge-templates" }
+forge-runtime = { path = "crates/forge-runtime" }
 forge-ui = { path = "crates/forge-ui" }
 forge-db = { path = "crates/forge-db" }
 forge-router = { path = "crates/forge-router" }
 forge-cli = { path = "crates/forge-cli" }
 forge-animate = { path = "crates/forge-animate" }
-forge-forms = { path = "crates/forge-forms" }
+forge-form = { path = "crates/forge-form" }
 forge-test = { path = "crates/forge-test" }
-forge-ls = { path = "crates/forge-ls" }
+forge-lsp = { path = "crates/forge-lsp" }
 
 # Core runtime
 taffy = { version = "0.3", features = ["grid"] }

@@ -1,5 +1,5 @@
 [package]
-name = "atom-forge-templates"
+name = "forge-templates"
 description = "Atom Engine v5 wrapper for Atom Forge with forge-specific helpers and filters"
 version.workspace = true
 edition.workspace = true

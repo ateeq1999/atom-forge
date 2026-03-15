@@ -139,7 +139,7 @@ pub enum RenderError {
 pub struct ErrorBoundary;
 pub struct ErrorBoundaryRegistry;
 
-/// Re-export prelude for generated code (`use atom_forge_runtime::prelude::*`).
+/// Re-export prelude for generated code (`use forge_runtime::prelude::*`).
 pub mod prelude {
     pub use crate::{Signal, Computed, Effect, Widget, WidgetTree};
 }
