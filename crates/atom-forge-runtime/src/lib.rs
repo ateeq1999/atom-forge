@@ -2,9 +2,11 @@
 //! Widget tree, signals, rendering pipeline
 
 pub mod error;
+pub mod accessibility;
 pub mod devtools;
 pub mod i18n;
 pub mod lifecycle;
+pub mod observability;
 pub mod plugin;
 pub mod renderer;
 pub mod signals;

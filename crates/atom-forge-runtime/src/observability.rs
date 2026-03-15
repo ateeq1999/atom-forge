@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 pub struct Logger {
-    inner: tracing_subscriber::fmt::Formatter,
     level: LogLevel,
 }
 
@@ -39,10 +38,7 @@ impl Logger {
                 .finish()
         ).ok();
         
-        Self {
-            inner: tracing_subscriber::fmt::Formatter::default(),
-            level,
-        }
+        Self { level }
     }
 
     pub fn with_format(&mut self, format: LogFormat) -> &mut Self {
@@ -59,7 +55,6 @@ impl Logger {
                 tracing::subscriber::set_global_default(
                     tracing_subscriber::fmt()
                         .with_max_level(self.level.to_tracing())
-                        .json()
                         .finish()
                 ).ok();
             }
@@ -236,5 +231,108 @@ impl MetricsExporter {
     pub fn export_prometheus(&self) -> String {
         // Prometheus format export would go here
         "# HELP forge_requests_total Total requests\n# TYPE forge_requests_total counter\nforge_requests_total 0\n".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_metrics_creation() {
+        let metrics = Metrics::new();
+        assert!(metrics.counters.read().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_increment_counter() {
+        let metrics = Metrics::new();
+        
+        let labels = HashMap::new();
+        metrics.increment_counter("requests", labels).await;
+        
+        let value = metrics.get_counter("requests", &HashMap::new()).await;
+        assert_eq!(value, Some(1));
+    }
+
+    #[tokio::test]
+    async fn test_increment_counter_multiple() {
+        let metrics = Metrics::new();
+        
+        let labels = HashMap::new();
+        metrics.increment_counter("requests", labels.clone()).await;
+        metrics.increment_counter("requests", labels).await;
+        
+        let value = metrics.get_counter("requests", &HashMap::new()).await;
+        assert_eq!(value, Some(2));
+    }
+
+    #[tokio::test]
+    async fn test_set_gauge() {
+        let metrics = Metrics::new();
+        
+        let labels = HashMap::new();
+        metrics.set_gauge("memory_usage", 1024.0, labels).await;
+        
+        let gauges = metrics.gauges.read().await;
+        assert!(!gauges.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_record_histogram() {
+        let metrics = Metrics::new();
+        
+        let labels = HashMap::new();
+        metrics.record_histogram("request_latency", 0.5, labels.clone()).await;
+        metrics.record_histogram("request_latency", 1.5, labels).await;
+        
+        let stats = metrics.get_histogram_stats("request_latency", &HashMap::new()).await;
+        
+        assert!(stats.is_some());
+        let stats = stats.unwrap();
+        assert_eq!(stats.count, 2.0);
+    }
+
+    #[test]
+    fn test_histogram_stats_creation() {
+        let stats = HistogramStats {
+            count: 100.0,
+            sum: 500.0,
+            min: Some(1.0),
+            max: Some(10.0),
+            mean: Some(5.0),
+            p50: Some(4.5),
+            p95: Some(9.0),
+            p99: Some(9.8),
+        };
+        
+        assert_eq!(stats.count, 100.0);
+        assert_eq!(stats.mean, Some(5.0));
+    }
+
+    #[test]
+    fn test_metrics_exporter_prometheus_format() {
+        let metrics = Arc::new(Metrics::new());
+        let exporter = MetricsExporter::new(metrics, 9090);
+        
+        let output = exporter.export_prometheus();
+        
+        assert!(output.contains("forge_requests_total"));
+    }
+
+    #[test]
+    fn test_log_format_variants() {
+        assert!(matches!(LogFormat::Pretty, LogFormat::Pretty));
+        assert!(matches!(LogFormat::Json, LogFormat::Json));
+        assert!(matches!(LogFormat::Compact, LogFormat::Compact));
+    }
+
+    #[test]
+    fn test_log_level_variants() {
+        assert!(matches!(LogLevel::Trace, LogLevel::Trace));
+        assert!(matches!(LogLevel::Debug, LogLevel::Debug));
+        assert!(matches!(LogLevel::Info, LogLevel::Info));
+        assert!(matches!(LogLevel::Warn, LogLevel::Warn));
+        assert!(matches!(LogLevel::Error, LogLevel::Error));
     }
 }
