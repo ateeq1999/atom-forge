@@ -1,0 +1,21 @@
+[package]
+name = "atom-forge"
+description = "Full-stack desktop application framework for Rust — single-crate entry point"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+forge-core.workspace = true
+forge-macros.workspace = true
+forge-runtime.workspace = true
+forge-templates.workspace = true
+forge-router.workspace = true
+forge-db.workspace = true
+forge-form.workspace = true
+forge-animate.workspace = true
+forge-ui.workspace = true

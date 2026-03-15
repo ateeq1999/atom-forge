@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/atom-forge",
     "crates/forge-core",
     "crates/forge-macros",
     "crates/forge-runtime",
@@ -29,6 +30,7 @@ documentation = "https://atom-forge.dev"
 
 [workspace.dependencies]
 atom-engine = "5"
+atom-forge = { path = "crates/atom-forge" }
 forge-core = { path = "crates/forge-core" }
 forge-macros = { path = "crates/forge-macros" }
 forge-templates = { path = "crates/forge-templates" }
