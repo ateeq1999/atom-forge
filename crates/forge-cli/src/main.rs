@@ -307,28 +307,54 @@ serde_json = "1"
         std::process::exit(1);
     }
 
-    let forge_toml = r##"# Atom Forge Configuration
+    let forge_toml = format!(r##"# Atom Forge Configuration
 
-[build]
-name = "My App"
+[app]
+name = "{name}"
 version = "0.1.0"
+id = "com.example.{name_lower}"
+
+[window]
+width  = 1280
+height = 800
+min_width  = 800
+min_height = 600
+resizable   = true
+decorations = true
 
 [theme]
 radius = "0.5rem"
 
 [theme.colors.light]
-background = "#ffffff"
-foreground = "#0a0a0a"
-primary = "#18181b"
+background  = "#ffffff"
+foreground  = "#0a0a0a"
+primary     = "#18181b"
+primary_fg  = "#fafafa"
+muted       = "#f4f4f5"
+muted_fg    = "#71717a"
+accent      = "#f4f4f5"
+destructive = "#ef4444"
+border      = "#e4e4e7"
 
 [theme.colors.dark]
-background = "#09090b"
-foreground = "#fafafa"
-primary = "#fafafa"
+background  = "#09090b"
+foreground  = "#fafafa"
+primary     = "#fafafa"
+primary_fg  = "#18181b"
+muted       = "#27272a"
+muted_fg    = "#a1a1aa"
+accent      = "#27272a"
+destructive = "#7f1d1d"
+border      = "#27272a"
 
 [logging]
-level = "info"
-"##;
+level  = "info"
+format = "pretty"
+output = "stderr"
+"##,
+        name = name,
+        name_lower = name.to_lowercase().replace('-', "_"),
+    );
 
     if let Err(e) = std::fs::write(dir.join("forge.toml"), forge_toml) {
         eprintln!("Error writing forge.toml: {}", e);

@@ -1,34 +1,59 @@
-[package]
-name = "my-app"
+[app]
+name    = "My App"
 version = "0.1.0"
+id      = "com.example.myapp"
+icon    = "assets/icon.png"
+
+[window]
+width       = 1280
+height      = 800
+min_width   = 800
+min_height  = 600
+resizable   = true
+decorations = true
+transparent = false
 
 [theme]
-name = "default"
-colors = { background = "#ffffff", foreground = "#000000" }
+radius = "0.5rem"
 
-[theme.light]
-colors = { background = "#ffffff", foreground = "#000000" }
+[theme.colors.light]
+background  = "#ffffff"
+foreground  = "#0a0a0a"
+primary     = "#18181b"
+primary_fg  = "#fafafa"
+muted       = "#f4f4f5"
+muted_fg    = "#71717a"
+accent      = "#f4f4f5"
+destructive = "#ef4444"
+border      = "#e4e4e7"
 
-[theme.dark]
-colors = { background = "#1a1a1a", foreground = "#ffffff" }
+[theme.colors.dark]
+background  = "#09090b"
+foreground  = "#fafafa"
+primary     = "#fafafa"
+primary_fg  = "#18181b"
+muted       = "#27272a"
+muted_fg    = "#a1a1aa"
+accent      = "#27272a"
+destructive = "#7f1d1d"
+border      = "#27272a"
 
-[database]
-provider = "sqlite"
-path = "data/app.db"
+[database.default]
+url = "sqlite://app.db"
 
-[build]
-target = "x86_64-pc-windows-msvc"
+[logging]
+level  = "info"
+format = "pretty"
+output = "stderr"
 
 [security]
-template_sandbox = true
-allowed_file_paths = ["$APPDATA/*", "$LOCALAPPDATA/*"]
-allowed_env_vars = ["DEBUG", "PORT"]
-max_template_size_kb = 1024
+content_security_policy = ""
 
 [tray]
-icon = "assets/icon.png"
+icon    = "assets/icon.png"
 tooltip = "My App"
 
 [update]
-url = "https://releases.myapp.com"
+url        = "https://releases.myapp.com"
 auto_check = true
+interval   = "24h"

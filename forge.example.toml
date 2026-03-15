@@ -1,67 +1,115 @@
-# Atom Forge Configuration
+# Atom Forge Configuration — full example with all sections
 # https://atom-forge.dev/docs/forge-toml
 
-[build]
-name = "My App"
-version = "0.1.0"
-icon = "assets/icon.png"
-identifier = "com.example.myapp"
+# ---------------------------------------------------------------------------
+# [app] — application identity
+# ---------------------------------------------------------------------------
+[app]
+name    = "My App"
+version = "1.0.0"
+id      = "com.example.myapp"   # reverse-DNS bundle identifier
+icon    = "assets/icon.png"
 
+# ---------------------------------------------------------------------------
+# [window] — default window appearance
+# ---------------------------------------------------------------------------
+[window]
+title       = "My App"           # overrides app.name in the title bar
+width       = 1280
+height      = 800
+min_width   = 800
+min_height  = 600
+resizable   = true
+decorations = true               # false = frameless window
+transparent = false
+always_on_top = false
+
+# ---------------------------------------------------------------------------
+# [build] — per-platform distribution settings
+# ---------------------------------------------------------------------------
 [build.windows]
-target = "x86_64-pc-windows-gnu"
-installer = true
+target    = "x86_64-pc-windows-gnu"
+installer = true                 # generate NSIS installer
 
 [build.macos]
 target = "aarch64-apple-darwin"
-bundle = "app"
+bundle = "app"                   # "app" | "dmg"
 
 [build.linux]
 target = "x86_64-unknown-linux-gnu"
 bundle = ["appimage", "deb"]
 
+# ---------------------------------------------------------------------------
+# [theme] — design token overrides
+# ---------------------------------------------------------------------------
 [theme]
 radius = "0.5rem"
 
 [theme.colors.light]
-background    = "#ffffff"
-foreground    = "#0a0a0a"
-primary       = "#18181b"
-primary-fg    = "#fafafa"
-muted         = "#f4f4f5"
-muted-fg      = "#71717a"
-accent        = "#f4f4f5"
-destructive   = "#ef4444"
-border        = "#e4e4e7"
+background  = "#ffffff"
+foreground  = "#0a0a0a"
+primary     = "#18181b"
+primary_fg  = "#fafafa"
+muted       = "#f4f4f5"
+muted_fg    = "#71717a"
+accent      = "#f4f4f5"
+destructive = "#ef4444"
+border      = "#e4e4e7"
 
 [theme.colors.dark]
-background    = "#09090b"
-foreground    = "#fafafa"
-primary       = "#fafafa"
-primary-fg    = "#18181b"
-muted         = "#27272a"
-muted-fg      = "#a1a1aa"
-accent        = "#27272a"
-destructive   = "#7f1d1d"
-border        = "#27272a"
+background  = "#09090b"
+foreground  = "#fafafa"
+primary     = "#fafafa"
+primary_fg  = "#18181b"
+muted       = "#27272a"
+muted_fg    = "#a1a1aa"
+accent      = "#27272a"
+destructive = "#7f1d1d"
+border      = "#27272a"
 
+# ---------------------------------------------------------------------------
+# [database] — connection strings (multiple databases supported)
+# ---------------------------------------------------------------------------
 [database.default]
 url = "sqlite://app.db"
 
 # [database.analytics]
 # url = "sqlite://analytics.db"
 
-# [tray]
-# icon = "assets/icon.png"
-# tooltip = "My App"
+# ---------------------------------------------------------------------------
+# [logging] — structured log output
+# ---------------------------------------------------------------------------
+[logging]
+level  = "info"      # trace | debug | info | warn | error
+format = "pretty"    # pretty (dev) | json (production)
+output = "stderr"    # stderr | file
+# file = "logs/app.log"   # used when output = "file"
 
-# [sync]
-# retry_strategy = "exponential"
-# conflict_policy = "last_write_wins"
+# ---------------------------------------------------------------------------
+# [tray] — system tray icon
+# ---------------------------------------------------------------------------
+[tray]
+icon    = "assets/icon.png"
+tooltip = "My App"
 
-# [logging]
-# level = "info"
-# format = "pretty"
-# output = "stderr"
+# ---------------------------------------------------------------------------
+# [sync] — offline mutation queue
+# ---------------------------------------------------------------------------
+[sync]
+retry_strategy  = "exponential"       # exponential | linear | none
+max_retries     = 5
+conflict_policy = "last-write-wins"   # last-write-wins | first-write-wins | manual
 
-# [security]
-# content_security_policy = "default-src 'self'"
+# ---------------------------------------------------------------------------
+# [update] — automatic update check
+# ---------------------------------------------------------------------------
+[update]
+url        = "https://releases.myapp.com"
+auto_check = true
+interval   = "24h"
+
+# ---------------------------------------------------------------------------
+# [security] — template sandbox and content policy
+# ---------------------------------------------------------------------------
+[security]
+content_security_policy = "default-src 'self'"
