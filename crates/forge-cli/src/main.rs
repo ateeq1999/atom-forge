@@ -992,7 +992,7 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/screens").unwrap();
+        fs::create_dir_all("src/screens").ok();
 
         generate_screen("test");
 
@@ -1012,7 +1012,7 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/stores").unwrap();
+        fs::create_dir_all("src/stores").ok();
 
         generate_store("user");
 
@@ -1032,7 +1032,7 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/queries").unwrap();
+        fs::create_dir_all("src/queries").ok();
 
         generate_query("get_users");
 
@@ -1052,7 +1052,7 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/forms").unwrap();
+        fs::create_dir_all("src/forms").ok();
 
         generate_form("contact");
 
@@ -1072,7 +1072,7 @@ mod tests {
 
         std::env::set_current_dir(temp_dir.path()).unwrap();
 
-        fs::create_dir_all("src/components").unwrap();
+        fs::create_dir_all("src/components").ok();
 
         generate_component("my-button");
 

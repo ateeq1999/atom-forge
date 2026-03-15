@@ -20,6 +20,16 @@ pub mod theme;
 pub mod tokens;
 pub mod widget;
 pub mod window;
+pub mod shortcuts;
+pub mod notifications;
+pub mod ipc;
+pub mod window_decorations;
+
+pub use window_decorations::{CustomWindowManager, CustomWindowOptions, TitleBarStyle, WindowDecorationsMode};
+
+pub use ipc::{IpcBridge, IpcChannel, IpcMessage, IpcProcess};
+
+pub use notifications::{Notification, NotificationManager, NotificationOptions, NotificationPriority};
 
 pub use canvas::{
     Canvas, CanvasManager, Color, PaintCommand, PaintContext, Painter, Point,
@@ -32,6 +42,8 @@ pub use dragdrop::{
 };
 
 pub use i18n::{I18n, I18nDirective};
+
+pub use shortcuts::{KeyCombo, KeyModifier, ShortcutManager};
 
 pub use offline::{
     ConflictPolicy, ConflictResolver, Mutation, NetworkStatus, OfflineManager, SyncQueue,

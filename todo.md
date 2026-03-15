@@ -634,9 +634,9 @@
 - [ ] Phase 25 — Documentation (full implementation)
 - [ ] `@computed` computed properties
 - [ ] Search params router
-- [ ] WebSocket / IPC bridge to child processes
-- [ ] Native OS notifications (`notify-rust` crate)
-- [ ] Global keyboard shortcuts
-- [ ] Custom window decorations (frameless windows)
+- [x] WebSocket / IPC bridge to child processes
+- [x] Native OS notifications (`notify-rust` crate)
+- [x] Global keyboard shortcuts
+- [x] Custom window decorations (frameless windows)
 - [ ] Print support
 - [ ] PDF export
