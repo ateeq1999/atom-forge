@@ -1,0 +1,18 @@
+[package]
+name = "forge-macros"
+description = "Procedural macros for Atom Forge (#[forge_store], #[forge_query], etc.)"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2.0", features = ["full"] }
+quote = "1.0"
+proc-macro2 = "1.0"

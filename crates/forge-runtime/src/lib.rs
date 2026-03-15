@@ -140,8 +140,26 @@ pub struct ErrorBoundary;
 pub struct ErrorBoundaryRegistry;
 
 /// Re-export prelude for generated code (`use forge_runtime::prelude::*`).
+///
+/// A single `use forge_runtime::prelude::*` in any Forge source file brings
+/// into scope all proc macros, shared error/status types, and core runtime
+/// types — no other imports needed.
 pub mod prelude {
-    pub use crate::{Signal, Computed, Effect, Widget, WidgetTree};
+    // Core runtime types
+    pub use crate::{AtomForge, Computed, Effect, Signal, Widget, WidgetTree};
+
+    // Shared types from forge-core
+    pub use forge_core::{
+        DbError, ForgeError, GuardResult, LoaderError, NetworkStatus, QueryStatus,
+        RouteParams, TaskStatus, ValidationError,
+    };
+
+    // All proc macros from forge-macros
+    pub use forge_macros::{
+        forge_animation, forge_e2e, forge_form, forge_guard, forge_loader,
+        forge_mutation, forge_painter, forge_plugin, forge_query, forge_seed,
+        forge_store, forge_subscription, forge_task, forge_test, forge_validator,
+    };
 }
 
 /// Application builder — entry point for every Atom Forge app.

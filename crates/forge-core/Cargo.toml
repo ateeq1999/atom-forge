@@ -1,0 +1,16 @@
+[package]
+name = "forge-core"
+description = "Shared types and error definitions for Atom Forge"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror.workspace = true
+uuid = { workspace = true }

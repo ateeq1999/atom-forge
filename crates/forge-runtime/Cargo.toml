@@ -10,6 +10,8 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
+forge-core.workspace = true
+forge-macros.workspace = true
 forge-templates.workspace = true
 taffy.workspace = true
 wgpu.workspace = true
