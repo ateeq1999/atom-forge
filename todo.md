@@ -638,5 +638,5 @@
 - [x] Native OS notifications (`notify-rust` crate)
 - [x] Global keyboard shortcuts
 - [x] Custom window decorations (frameless windows)
-- [ ] Print support
-- [ ] PDF export
+- [x] Print support
+- [x] PDF export

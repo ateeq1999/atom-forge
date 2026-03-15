@@ -24,6 +24,11 @@ pub mod shortcuts;
 pub mod notifications;
 pub mod ipc;
 pub mod window_decorations;
+pub mod print;
+pub mod pdf;
+
+pub use print::{PrintJob, PrintJobStatus, PrintManager, PrintOptions, PrintOrientation, PrintPaperSize, PrinterInfo};
+pub use pdf::{PdfDocument, PdfExporter, PdfOptions, PdfOrientation, PdfPaperSize, PdfPage, PdfPageContent};
 
 pub use window_decorations::{CustomWindowManager, CustomWindowOptions, TitleBarStyle, WindowDecorationsMode};
 
