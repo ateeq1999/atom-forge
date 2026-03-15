@@ -1,16 +1,39 @@
+[app]
 name = "auth-app"
 version = "0.1.0"
-description = "Auth App built with Atom Forge"
-
-[theme]
-name = "Auth Theme"
-colors = { primary = "#6366f1", secondary = "#4b5563", accent = "#8b5cf6" }
-
-[build]
-devtools = true
+description = "Authentication demo built with Atom Forge"
 
 [window]
-title = "Auth System"
-width = 400
-height = 500
+title = "Sign In"
+width  = 480
+height = 640
 resizable = false
+center = true
+
+[logging]
+level = "info"
+
+[theme]
+mode = "system"
+
+[theme.light]
+primary     = "#4f46e5"
+secondary   = "#6b7280"
+background  = "#f3f4f6"
+surface     = "#ffffff"
+on_primary  = "#ffffff"
+on_surface  = "#111827"
+accent      = "#7c3aed"
+error       = "#dc2626"
+radius      = "0.75rem"
+
+[theme.dark]
+primary     = "#818cf8"
+secondary   = "#9ca3af"
+background  = "#0f172a"
+surface     = "#1e293b"
+on_primary  = "#1e1b4b"
+on_surface  = "#f1f5f9"
+accent      = "#a78bfa"
+error       = "#f87171"
+radius      = "0.75rem"

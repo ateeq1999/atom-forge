@@ -19,6 +19,7 @@ pub mod tokens;
 pub mod widget;
 pub mod window;
 pub mod computed;
+pub mod painters;
 
 // OS-integration — provided by forge-native
 pub use forge_native::{
@@ -40,7 +41,8 @@ pub use forge_devtools::{
 
 // Offline sync — provided by forge-sync
 pub use forge_sync::{
-    ConflictPolicy, ConflictResolver, ConnectionStatus, Mutation, OfflineManager, SyncQueue,
+    ConflictPolicy, ConflictResolver, ConnectionStatus, Mutation, OfflineManager, SyncConfig,
+    SyncConflictPolicy, SyncQueue, parse_sync_config, parse_sync_config_from_forge_toml,
 };
 
 pub use theme::{
@@ -52,6 +54,8 @@ pub use computed::{ComputedProperty, ComputedRegistry};
 pub use canvas::{
     Canvas, CanvasManager, Color, PaintCommand, PaintContext, Painter, Point,
 };
+
+pub use painters::{HeatMapPainter, IconPainter, SparklinePainter};
 
 pub use dragdrop::{
     DragDropManager, DragEvent, Draggable, DropEffect, Droppable, FileDropHandler, Position,

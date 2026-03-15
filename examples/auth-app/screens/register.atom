@@ -1,0 +1,116 @@
+// Auth App — Register Screen
+
+@store(AuthStore, as: auth)
+@form(RegisterForm, as: register)
+
+@layout(
+  title = "Create Account",
+  class = "min-h-screen bg-background flex items-center justify-center px-4"
+)
+
+<div class="w-full max-w-sm">
+  <div class="bg-surface rounded-xl shadow-lg p-8 space-y-6">
+
+    <div class="text-center">
+      <h1 class="text-2xl font-bold text-on_surface">Create account</h1>
+      <p class="mt-1 text-sm text-secondary">Start your free trial</p>
+    </div>
+
+    <form @on(submit, register.submit()) class="space-y-4">
+
+      {{! Name }}
+      <div>
+        <label for="name" class="block text-sm font-medium text-on_surface mb-1">
+          Full name
+        </label>
+        <input
+          id="name"
+          type="text"
+          autocomplete="name"
+          placeholder="Jane Smith"
+          @bind(register.name)
+          class="w-full px-3 py-2 rounded-lg border border-secondary
+                 bg-background text-on_surface focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+        />
+        @if(register.name.error)
+          <p class="mt-1 text-xs text-error">{{ register.name.error }}</p>
+        @end
+      </div>
+
+      {{! Email }}
+      <div>
+        <label for="reg-email" class="block text-sm font-medium text-on_surface mb-1">
+          Email address
+        </label>
+        <input
+          id="reg-email"
+          type="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          @bind(register.email)
+          class="w-full px-3 py-2 rounded-lg border border-secondary
+                 bg-background text-on_surface focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+        />
+        @if(register.email.error)
+          <p class="mt-1 text-xs text-error">{{ register.email.error }}</p>
+        @end
+      </div>
+
+      {{! Password }}
+      <div>
+        <label for="reg-pw" class="block text-sm font-medium text-on_surface mb-1">
+          Password
+        </label>
+        <input
+          id="reg-pw"
+          type="password"
+          autocomplete="new-password"
+          placeholder="At least 8 characters"
+          @bind(register.password)
+          class="w-full px-3 py-2 rounded-lg border border-secondary
+                 bg-background text-on_surface focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+        />
+        @if(register.password.error)
+          <p class="mt-1 text-xs text-error">{{ register.password.error }}</p>
+        @end
+      </div>
+
+      {{! Confirm password }}
+      <div>
+        <label for="confirm-pw" class="block text-sm font-medium text-on_surface mb-1">
+          Confirm password
+        </label>
+        <input
+          id="confirm-pw"
+          type="password"
+          autocomplete="new-password"
+          placeholder="Repeat password"
+          @bind(register.confirm_password)
+          class="w-full px-3 py-2 rounded-lg border border-secondary
+                 bg-background text-on_surface focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+        />
+        @if(register.confirm_password.error)
+          <p class="mt-1 text-xs text-error">{{ register.confirm_password.error }}</p>
+        @end
+      </div>
+
+      <button
+        type="submit"
+        disabled="{{ register.is_submitting }}"
+        class="w-full py-2 px-4 bg-primary text-on_primary rounded-lg font-medium
+               text-sm shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {{ register.is_submitting ? 'Creating account…' : 'Create account' }}
+      </button>
+
+    </form>
+
+    <p class="text-center text-sm text-secondary">
+      Already have an account?
+      <a @navigate("/") class="text-primary font-medium hover:underline cursor-pointer">
+        Sign in
+      </a>
+    </p>
+
+  </div>
+</div>

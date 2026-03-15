@@ -10,8 +10,16 @@ pub struct StyleProps {
     pub size: Option<Size>,
     pub flex: Option<Flex>,
     pub border: Option<Border>,
+    pub shadow: Option<Shadow>,
     pub opacity: Option<f32>,
     pub state: Option<StateModifier>,
+}
+
+/// Resolved shadow token — maps directly to a CSS `box-shadow` value.
+#[derive(Debug, Clone)]
+pub struct Shadow {
+    /// Raw CSS box-shadow string, e.g. `"0 4px 6px -1px rgba(0,0,0,0.10)"`.
+    pub value: String,
 }
 
 #[derive(Debug, Clone)]
@@ -124,6 +132,33 @@ impl TokenResolver {
         tokens.insert("radius-lg".to_string(), "0.5rem".to_string());
         tokens.insert("radius-full".to_string(), "9999px".to_string());
 
+        // Shadow tokens — encoded as raw CSS box-shadow strings.
+        tokens.insert("shadow-none".to_string(), "none".to_string());
+        tokens.insert(
+            "shadow-sm".to_string(),
+            "0 1px 2px 0 rgba(0,0,0,0.05)".to_string(),
+        );
+        tokens.insert(
+            "shadow-md".to_string(),
+            "0 4px 6px -1px rgba(0,0,0,0.10), 0 2px 4px -2px rgba(0,0,0,0.10)".to_string(),
+        );
+        tokens.insert(
+            "shadow-lg".to_string(),
+            "0 10px 15px -3px rgba(0,0,0,0.10), 0 4px 6px -4px rgba(0,0,0,0.10)".to_string(),
+        );
+        tokens.insert(
+            "shadow-xl".to_string(),
+            "0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.10)".to_string(),
+        );
+        tokens.insert(
+            "shadow-2xl".to_string(),
+            "0 25px 50px -12px rgba(0,0,0,0.25)".to_string(),
+        );
+        tokens.insert(
+            "shadow-inner".to_string(),
+            "inset 0 2px 4px 0 rgba(0,0,0,0.05)".to_string(),
+        );
+
         Self { tokens }
     }
 
@@ -165,6 +200,8 @@ impl TokenResolver {
                 props.flex = Some(self.parse_flex(token));
             } else if token.starts_with("rounded-") {
                 props.border = Some(self.parse_border(token));
+            } else if token.starts_with("shadow-") || token == "shadow" {
+                props.shadow = Some(self.parse_shadow(token));
             } else if token.starts_with("opacity-") {
                 props.opacity = self.parse_opacity(token);
             } else if token.starts_with("hover:")
@@ -297,6 +334,13 @@ impl TokenResolver {
                 None
             },
         }
+    }
+
+    fn parse_shadow(&self, token: &str) -> Shadow {
+        let value = self
+            .resolve(token)
+            .unwrap_or_else(|| "0 1px 3px 0 rgba(0,0,0,0.10)".to_string());
+        Shadow { value }
     }
 
     fn parse_border(&self, token: &str) -> Border {

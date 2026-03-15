@@ -3,4 +3,4 @@
 pub mod engine;
 pub mod filters;
 
-pub use engine::AtomTemplateEngine;
+pub use engine::{AtomTemplateEngine, FullReloader};

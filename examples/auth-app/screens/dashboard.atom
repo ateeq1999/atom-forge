@@ -1,0 +1,52 @@
+// Auth App — Dashboard Screen (protected)
+// guard: require_auth
+
+@store(AuthStore, as: auth)
+@guard(require_auth)
+
+@layout(
+  title = "Dashboard",
+  class = "min-h-screen bg-background"
+)
+
+<div class="max-w-2xl mx-auto pt-16 px-4">
+
+  <div class="bg-surface rounded-xl shadow-md p-8 space-y-6">
+
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-on_surface">
+          Hello, {{ auth.current_user.name }}
+        </h1>
+        <p class="text-sm text-secondary mt-1">{{ auth.current_user.email }}</p>
+      </div>
+
+      <span class="px-3 py-1 rounded-full text-xs font-semibold bg-primary bg-opacity-10 text-primary">
+        {{ auth.current_user.role }}
+      </span>
+    </div>
+
+    <hr class="border-surface" />
+
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-background rounded-lg p-4 border border-surface">
+        <p class="text-xs text-secondary uppercase font-medium mb-1">Account status</p>
+        <p class="text-lg font-semibold text-on_surface">Active</p>
+      </div>
+      <div class="bg-background rounded-lg p-4 border border-surface">
+        <p class="text-xs text-secondary uppercase font-medium mb-1">Role</p>
+        <p class="text-lg font-semibold text-on_surface capitalize">{{ auth.current_user.role }}</p>
+      </div>
+    </div>
+
+    <button
+      @on(click, auth.logout())
+      @navigate("/")
+      class="w-full py-2 px-4 border border-error text-error rounded-lg text-sm
+             font-medium hover:bg-error hover:text-on_primary transition-colors"
+    >
+      Sign out
+    </button>
+
+  </div>
+</div>

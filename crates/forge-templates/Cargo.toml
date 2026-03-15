@@ -18,6 +18,7 @@ thiserror.workspace = true
 tracing.workspace = true
 chrono = "0.4"
 tera = "1.19"
+notify = { workspace = true }
 
 [dev-dependencies]
 insta.workspace = true

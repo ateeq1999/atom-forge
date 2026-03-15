@@ -228,6 +228,166 @@ impl ForgePlugin for I18nPlugin {
     }
 }
 
+// ---------------------------------------------------------------------------
+// First-party plugin stubs
+// ---------------------------------------------------------------------------
+
+/// Stub Sentry plugin — captures panics, errors, and breadcrumbs via
+/// the Sentry Rust SDK (not yet wired; extend when the `sentry` crate is added).
+///
+/// ```rust,ignore
+/// AtomForge::new()
+///     .plugin(SentryPlugin::new("https://key@sentry.io/123"))
+///     .run()
+///     .await;
+/// ```
+pub struct SentryPlugin {
+    /// Sentry DSN string.
+    pub dsn: String,
+    /// Release identifier (defaults to `env!("CARGO_PKG_VERSION")`).
+    pub release: Option<String>,
+    /// Environment name (`"production"`, `"staging"`, …).
+    pub environment: Option<String>,
+    /// Sample rate for performance tracing (0.0–1.0).
+    pub traces_sample_rate: f32,
+}
+
+impl SentryPlugin {
+    pub fn new(dsn: impl Into<String>) -> Self {
+        Self {
+            dsn: dsn.into(),
+            release: None,
+            environment: None,
+            traces_sample_rate: 0.1,
+        }
+    }
+
+    pub fn release(mut self, release: impl Into<String>) -> Self {
+        self.release = Some(release.into());
+        self
+    }
+
+    pub fn environment(mut self, env: impl Into<String>) -> Self {
+        self.environment = Some(env.into());
+        self
+    }
+
+    pub fn traces_sample_rate(mut self, rate: f32) -> Self {
+        self.traces_sample_rate = rate.clamp(0.0, 1.0);
+        self
+    }
+
+    /// Capture a message at the given level.  No-op until the `sentry` crate is wired.
+    pub fn capture_message(&self, msg: &str, level: SentryLevel) {
+        tracing::debug!("[sentry] {:?}: {}", level, msg);
+    }
+
+    /// Capture an error.  No-op until the `sentry` crate is wired.
+    pub fn capture_error(&self, error: &dyn std::error::Error) {
+        tracing::error!("[sentry] {}", error);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SentryLevel {
+    Debug,
+    Info,
+    Warning,
+    Error,
+    Fatal,
+}
+
+impl ForgePlugin for SentryPlugin {
+    fn name(&self) -> &str {
+        "sentry"
+    }
+
+    fn install(&self, app: &mut ForgeApp) -> Result<(), PluginError> {
+        // Expose DSN as a global so other plugins can read it.
+        app.provide_global(
+            "sentry_dsn",
+            serde_json::Value::String(self.dsn.clone()),
+        );
+        app.provide_global(
+            "sentry_environment",
+            serde_json::Value::String(
+                self.environment.clone().unwrap_or_else(|| "production".into()),
+            ),
+        );
+        tracing::info!(dsn = %self.dsn, "Sentry plugin installed (stub)");
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------------------
+
+/// Stub analytics plugin — tracks screen views and custom events.
+///
+/// ```rust,ignore
+/// AtomForge::new()
+///     .plugin(AnalyticsPlugin::new("MY_API_KEY"))
+///     .run()
+///     .await;
+/// ```
+pub struct AnalyticsPlugin {
+    pub api_key: String,
+    pub endpoint: String,
+    pub batch_size: usize,
+}
+
+impl AnalyticsPlugin {
+    pub fn new(api_key: impl Into<String>) -> Self {
+        Self {
+            api_key: api_key.into(),
+            endpoint: "https://analytics.example.com/collect".to_string(),
+            batch_size: 20,
+        }
+    }
+
+    pub fn endpoint(mut self, url: impl Into<String>) -> Self {
+        self.endpoint = url.into();
+        self
+    }
+
+    pub fn batch_size(mut self, size: usize) -> Self {
+        self.batch_size = size;
+        self
+    }
+
+    /// Track a custom event.  No-op until the HTTP layer is wired.
+    pub fn track(&self, event: &str, properties: serde_json::Value) {
+        tracing::debug!("[analytics] event={} props={}", event, properties);
+    }
+
+    /// Track a screen/page view.
+    pub fn track_screen(&self, screen: &str) {
+        self.track("screen_view", serde_json::json!({ "screen": screen }));
+    }
+}
+
+impl ForgePlugin for AnalyticsPlugin {
+    fn name(&self) -> &str {
+        "analytics"
+    }
+
+    fn install(&self, app: &mut ForgeApp) -> Result<(), PluginError> {
+        let api_key = self.api_key.clone();
+
+        // Register an on-mount hook that fires a screen_view event.
+        app.on_screen_mount(move |screen| {
+            tracing::debug!("[analytics] screen_view key={} screen={}", api_key, screen);
+        });
+
+        app.provide_global(
+            "analytics_endpoint",
+            serde_json::Value::String(self.endpoint.clone()),
+        );
+
+        tracing::info!(endpoint = %self.endpoint, "Analytics plugin installed (stub)");
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,5 +542,72 @@ mod tests {
         let directive = crate::i18n::I18nDirective::new(i18n);
 
         assert_eq!(directive.translate("hello"), "Hello");
+    }
+
+    #[test]
+    fn test_sentry_plugin_install() {
+        let plugin = SentryPlugin::new("https://key@sentry.io/123");
+
+        let mut app = ForgeApp::new();
+        plugin.install(&mut app).unwrap();
+
+        let dsn = app.get_global("sentry_dsn").unwrap();
+        assert_eq!(dsn, "https://key@sentry.io/123");
+
+        let env = app.get_global("sentry_environment").unwrap();
+        assert_eq!(env, "production");
+    }
+
+    #[test]
+    fn test_sentry_plugin_builder() {
+        let plugin = SentryPlugin::new("https://key@sentry.io/123")
+            .release("1.2.3")
+            .environment("staging")
+            .traces_sample_rate(0.5);
+
+        assert_eq!(plugin.release.unwrap(), "1.2.3");
+        assert_eq!(plugin.environment.unwrap(), "staging");
+        assert!((plugin.traces_sample_rate - 0.5).abs() < 0.001);
+    }
+
+    #[test]
+    fn test_sentry_traces_sample_rate_clamped() {
+        let p = SentryPlugin::new("dsn").traces_sample_rate(2.0);
+        assert_eq!(p.traces_sample_rate, 1.0);
+        let p2 = SentryPlugin::new("dsn").traces_sample_rate(-1.0);
+        assert_eq!(p2.traces_sample_rate, 0.0);
+    }
+
+    #[test]
+    fn test_analytics_plugin_install() {
+        let plugin = AnalyticsPlugin::new("TEST_KEY");
+
+        let mut app = ForgeApp::new();
+        plugin.install(&mut app).unwrap();
+
+        let endpoint = app.get_global("analytics_endpoint").unwrap();
+        assert_eq!(endpoint, "https://analytics.example.com/collect");
+    }
+
+    #[test]
+    fn test_analytics_plugin_builder() {
+        let plugin = AnalyticsPlugin::new("KEY")
+            .endpoint("https://custom.example.com")
+            .batch_size(50);
+
+        assert_eq!(plugin.endpoint, "https://custom.example.com");
+        assert_eq!(plugin.batch_size, 50);
+    }
+
+    #[test]
+    fn test_analytics_plugin_name() {
+        let plugin = AnalyticsPlugin::new("KEY");
+        assert_eq!(plugin.name(), "analytics");
+    }
+
+    #[test]
+    fn test_sentry_plugin_name() {
+        let plugin = SentryPlugin::new("dsn");
+        assert_eq!(plugin.name(), "sentry");
     }
 }

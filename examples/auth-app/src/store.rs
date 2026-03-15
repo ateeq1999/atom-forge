@@ -1,21 +1,16 @@
+use forge_runtime::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::sync::Arc;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+// ---------------------------------------------------------------------------
+// Domain types
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct User {
     pub id: String,
     pub email: String,
     pub name: String,
     pub role: UserRole,
-    pub created_at: u64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub enum UserRole {
-    Admin,
-    User,
-    Guest,
 }
 
 impl User {
@@ -25,120 +20,126 @@ impl User {
             email: email.into(),
             name: name.into(),
             role,
-            created_at: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_secs(),
         }
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct AuthState {
-    pub current_user: Option<User>,
-    pub is_authenticated: bool,
-    pub session_token: Option<String>,
-    pub login_attempts: u32,
-    pub locked: bool,
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum UserRole {
+    Admin,
+    #[default]
+    User,
+    Guest,
 }
 
+// ---------------------------------------------------------------------------
+// Auth store
+// ---------------------------------------------------------------------------
+
+/// Reactive auth store.
+///
+/// Template usage:
+/// ```atom
+/// @store(AuthStore, as: auth)
+/// @if(auth.is_authenticated)
+///   Welcome, {{ auth.current_user.name }}!
+/// @end
+/// ```
+#[forge_store("auth")]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AuthStore {
-    pub state: std::sync::Arc<tokio::sync::RwLock<AuthState>>,
-    pub users: std::sync::Arc<tokio::sync::RwLock<HashMap<String, User>>>,
+    pub current_user: Option<User>,
+    pub is_authenticated: bool,
+    pub login_attempts: u32,
+    pub is_locked: bool,
+    pub error_message: Option<String>,
 }
 
 impl AuthStore {
-    pub fn new() -> Self {
-        Self {
-            state: std::sync::Arc::new(tokio::sync::RwLock::new(AuthState::default())),
-            users: std::sync::Arc::new(tokio::sync::RwLock::new(HashMap::new())),
+    pub fn login_success(&mut self, user: User) {
+        self.current_user = Some(user);
+        self.is_authenticated = true;
+        self.login_attempts = 0;
+        self.error_message = None;
+    }
+
+    pub fn login_failure(&mut self, message: impl Into<String>) {
+        self.login_attempts += 1;
+        if self.login_attempts >= 3 {
+            self.is_locked = true;
         }
+        self.error_message = Some(message.into());
     }
 
-    pub fn with_demo_user() -> Self {
-        let store = Self::new();
-        
-        // Add demo user synchronously using try_with
-        let users = Arc::clone(&store.users);
-        std::thread::spawn(move || {
-            let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .unwrap();
-            rt.block_on(async {
-                let demo_user = User::new("demo@example.com", "Demo User", UserRole::User);
-                let mut users = users.write().await;
-                users.insert(demo_user.email.clone(), demo_user);
-            });
-        }).join().ok();
-        
-        store
+    pub fn logout(&mut self) {
+        self.current_user = None;
+        self.is_authenticated = false;
+        self.error_message = None;
     }
 
-    pub async fn register(&self, email: String, name: String, role: UserRole) -> Result<User, String> {
-        let mut users = self.users.write().await;
-        
-        if users.contains_key(&email) {
-            return Err("User already exists".to_string());
-        }
-        
-        let user = User::new(email.clone(), name, role);
-        users.insert(email, user.clone());
-        
-        Ok(user)
-    }
-
-    pub async fn login(&self, email: &str, _password: &str) -> Result<User, String> {
-        let mut state = self.state.write().await;
-        
-        if state.locked {
-            return Err("Account is locked. Try again later.".to_string());
-        }
-        
-        let users = self.users.read().await;
-        
-        if let Some(user) = users.get(email) {
-            let token = uuid::Uuid::new_v4().to_string();
-            state.current_user = Some(user.clone());
-            state.is_authenticated = true;
-            state.session_token = Some(token);
-            state.login_attempts = 0;
-            
-            Ok(user.clone())
-        } else {
-            state.login_attempts += 1;
-            if state.login_attempts >= 3 {
-                state.locked = true;
-            }
-            Err("Invalid credentials".to_string())
-        }
-    }
-
-    pub async fn logout(&self) {
-        let mut state = self.state.write().await;
-        state.current_user = None;
-        state.is_authenticated = false;
-        state.session_token = None;
-    }
-
-    pub async fn is_authenticated(&self) -> bool {
-        let state = self.state.read().await;
-        state.is_authenticated
-    }
-
-    pub async fn get_current_user(&self) -> Option<User> {
-        let state = self.state.read().await;
-        state.current_user.clone()
-    }
-
-    pub async fn has_role(&self, role: UserRole) -> bool {
-        let state = self.state.read().await;
-        state.current_user.as_ref().map(|u| u.role == role).unwrap_or(false)
+    pub fn has_role(&self, role: UserRole) -> bool {
+        self.current_user.as_ref().map(|u| u.role == role).unwrap_or(false)
     }
 }
 
-impl Default for AuthStore {
-    fn default() -> Self {
-        Self::new()
-    }
+// ---------------------------------------------------------------------------
+// Login form
+// ---------------------------------------------------------------------------
+
+/// Form schema for the login screen.
+///
+/// ```atom
+/// @form(LoginForm, as: login)
+/// @bind(login.email)  → input[type=email]
+/// @bind(login.password) → input[type=password]
+/// ```
+#[forge_form]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct LoginForm {
+    #[validate(email)]
+    pub email: String,
+    #[validate(min_length = 8)]
+    pub password: String,
+    pub remember_me: bool,
+}
+
+// ---------------------------------------------------------------------------
+// Register form
+// ---------------------------------------------------------------------------
+
+#[forge_form]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RegisterForm {
+    #[validate(min_length = 2)]
+    pub name: String,
+    #[validate(email)]
+    pub email: String,
+    #[validate(min_length = 8)]
+    pub password: String,
+    #[validate(matches = "password")]
+    pub confirm_password: String,
+}
+
+// ---------------------------------------------------------------------------
+// Auth query — checks session validity
+// ---------------------------------------------------------------------------
+
+/// Validates the current session against the server.
+#[forge_query]
+pub async fn check_session() -> Result<Option<User>, forge_core::DbError> {
+    // Stub — full implementation would call the auth API.
+    Ok(None)
+}
+
+// ---------------------------------------------------------------------------
+// Navigation guard — redirect unauthenticated users
+// ---------------------------------------------------------------------------
+
+/// Require an authenticated session before entering protected routes.
+#[forge_guard]
+pub async fn require_auth(ctx: &forge_core::RouteParams) -> forge_core::GuardResult {
+    let _ = ctx;
+    // Stub — real impl would check session token from AuthStore.
+    forge_core::GuardResult::Allow
 }

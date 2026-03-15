@@ -153,6 +153,14 @@ impl PaintContext {
         });
     }
 
+    pub fn width(&self) -> f32 {
+        self.width
+    }
+
+    pub fn height(&self) -> f32 {
+        self.height
+    }
+
     pub fn into_commands(self) -> Vec<PaintCommand> {
         self.commands
     }

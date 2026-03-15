@@ -1,0 +1,143 @@
+// POS System — Sales Dashboard Screen
+// Demonstrates @canvas with SparklinePainter and HeatMapPainter
+
+@store(PosStore, as: pos)
+@query(fetch_daily_sales, as: sales_query)
+
+@layout(
+  title = "Sales Dashboard",
+  class = "min-h-screen bg-background text-on_surface"
+)
+
+<div class="max-w-5xl mx-auto px-6 py-8 space-y-8">
+
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold">Sales Dashboard</h1>
+    <a @navigate("/") class="text-sm text-primary hover:underline cursor-pointer">
+      ← Back to POS
+    </a>
+  </div>
+
+  {{! ── Summary cards ───────────────────────────────────────────────── }}
+  <div class="grid grid-cols-3 gap-4">
+
+    <div class="bg-surface rounded-xl shadow-sm p-5 border border-secondary border-opacity-10">
+      <p class="text-xs text-secondary uppercase font-medium mb-1">Today's Sales</p>
+      <p class="text-3xl font-bold text-primary">${{ pos.today_sales | number(2) }}</p>
+    </div>
+
+    <div class="bg-surface rounded-xl shadow-sm p-5 border border-secondary border-opacity-10">
+      <p class="text-xs text-secondary uppercase font-medium mb-1">Transactions</p>
+      <p class="text-3xl font-bold text-on_surface">{{ pos.transactions.length }}</p>
+    </div>
+
+    <div class="bg-surface rounded-xl shadow-sm p-5 border border-secondary border-opacity-10">
+      <p class="text-xs text-secondary uppercase font-medium mb-1">Avg. Order</p>
+      <p class="text-3xl font-bold text-on_surface">
+        ${{ pos.transactions.length > 0
+             ? (pos.today_sales / pos.transactions.length) | number(2)
+             : '0.00' }}
+      </p>
+    </div>
+
+  </div>
+
+  {{! ── Sparkline chart ─────────────────────────────────────────────── }}
+  <div class="bg-surface rounded-xl shadow-sm p-6 border border-secondary border-opacity-10">
+    <h2 class="text-base font-semibold mb-4">Hourly Sales (sparkline)</h2>
+
+    @if(sales_query.is_loading)
+      <div class="h-16 flex items-center justify-center text-secondary text-sm">
+        Loading…
+      </div>
+    @else
+      @canvas(
+        painter = "sparkline",
+        width   = 600,
+        height  = 64,
+        data    = { values: sales_query.data || [12, 28, 18, 42, 35, 60, 47, 55, 38, 70, 65, 80],
+                    color: "#059669",
+                    line_width: 2.5 }
+      )
+    @end
+  </div>
+
+  {{! ── Category heat map ───────────────────────────────────────────── }}
+  <div class="bg-surface rounded-xl shadow-sm p-6 border border-secondary border-opacity-10">
+    <h2 class="text-base font-semibold mb-4">Sales by Category (heat map)</h2>
+
+    <div class="flex gap-6 items-start">
+      @canvas(
+        painter = "heatmap",
+        width   = 240,
+        height  = 120,
+        data    = {
+          cells: [
+            [12, 28, 5],
+            [8,  42, 15],
+            [20, 6,  33]
+          ],
+          low_color:  "#d1fae5",
+          high_color: "#059669"
+        }
+      )
+
+      <div class="space-y-2 text-sm">
+        @for(cat in pos.categories)
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-sm bg-primary inline-block"></span>
+            <span class="text-on_surface">{{ cat }}</span>
+          </div>
+        @end
+      </div>
+    </div>
+  </div>
+
+  {{! ── Recent transactions ─────────────────────────────────────────── }}
+  <div class="bg-surface rounded-xl shadow-sm border border-secondary border-opacity-10 overflow-hidden">
+    <div class="px-6 py-4 border-b border-secondary border-opacity-10">
+      <h2 class="text-base font-semibold">Recent Transactions</h2>
+    </div>
+
+    @if(pos.transactions.length == 0)
+      <p class="text-center text-secondary py-12 text-sm">
+        No transactions yet today.
+      </p>
+    @else
+      <table class="w-full text-sm">
+        <thead class="bg-background text-secondary">
+          <tr>
+            <th class="px-6 py-2 text-left font-medium">ID</th>
+            <th class="px-6 py-2 text-left font-medium">Items</th>
+            <th class="px-6 py-2 text-left font-medium">Payment</th>
+            <th class="px-6 py-2 text-right font-medium">Total</th>
+            <th class="px-6 py-2 text-left font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-secondary divide-opacity-10">
+          @for(tx in pos.transactions | reverse | limit(20))
+            <tr class="hover:bg-background transition-colors">
+              <td class="px-6 py-3 font-mono text-xs text-secondary">
+                {{ tx.id | truncate(8) }}
+              </td>
+              <td class="px-6 py-3 text-on_surface">{{ tx.items.length }}</td>
+              <td class="px-6 py-3 text-on_surface capitalize">{{ tx.payment_method }}</td>
+              <td class="px-6 py-3 text-right font-semibold text-on_surface">
+                ${{ tx.total | number(2) }}
+              </td>
+              <td class="px-6 py-3">
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium
+                             {{ tx.status == 'completed'
+                                  ? 'bg-primary bg-opacity-10 text-primary'
+                                  : 'bg-error bg-opacity-10 text-error' }}">
+                  {{ tx.status }}
+                </span>
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    @end
+  </div>
+
+</div>

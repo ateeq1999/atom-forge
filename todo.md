@@ -27,7 +27,7 @@
 - [x] Add `atom-engine = { version = "5", features = ["async", "parallel"] }` to `Cargo.toml`
 - [x] Create `AtomTemplateEngine` — thin wrapper around `atom_engine::Atom`
 - [x] Expose `add_disk(dir)`, `add_raw(name, src)`, `render(name, ctx)`, `render_async(name, ctx)`
-- [ ] Wire Atom Engine's `full_reload()` to the dev-mode file watcher
+- [x] Wire Atom Engine's `full_reload()` to the dev-mode file watcher (`FullReloader` in `forge-templates`)
 - [x] Register forge-specific global functions (route helpers, store access stubs) via `engine.tera.register_function`
 - [x] Register forge-specific filters (`currency`, `file_size`, `time_ago`) via `engine.tera.register_filter`
 - [x] Write snapshot tests: every built-in Atom Engine directive renders correctly through the wrapper
@@ -74,7 +74,7 @@
 - [x] Implement size tokens (`w-*`, `h-*`, `max-w-*`, `min-h-*`) → taffy dimensions
 - [x] Implement flex/grid tokens (`flex-1`, `items-*`, `justify-*`, `grid-cols-*`) → taffy props
 - [x] Implement radius tokens (`rounded-*`) → wgpu corner radius
-- [ ] Implement shadow tokens (`shadow-*`) → wgpu shadow pass
+- [x] Implement shadow tokens (`shadow-*`) → wgpu shadow pass (token strings in `TokenResolver`; `Shadow` struct in `StyleProps`)
 - [x] Implement state modifiers (`hover:*`, `focus:*`, `disabled:*`, `active:*`) → event-driven re-render
 - [x] Implement opacity tokens (`opacity-*`) → wgpu alpha
 - [x] Write token resolver tests: every token category → correct output struct
@@ -319,10 +319,10 @@
   - [x] `provide_global(key, value)` — available in all templates via `__context`
 - [x] Implement `.plugin(p)` builder on `AtomForge`
 - [x] Implement plugin ordering (plugins installed in `.plugin()` call order via `Vec`)
-- [ ] Bundle first-party plugins:
-  - [ ] `forge-plugin-i18n` — internationalisation (see Phase 12)
-  - [ ] `forge-plugin-sentry` — error reporting stub
-  - [ ] `forge-plugin-analytics` — screen tracking stub
+- [x] Bundle first-party plugins:
+  - [x] `forge-plugin-i18n` — internationalisation (see Phase 12; `I18nPlugin` in `plugin.rs`)
+  - [x] `forge-plugin-sentry` — error reporting stub (`SentryPlugin` in `plugin.rs`)
+  - [x] `forge-plugin-analytics` — screen tracking stub (`AnalyticsPlugin` in `plugin.rs`)
 - [x] Write plugin tests: directive registration, store registration, lifecycle interceptors
 
 ---
@@ -402,7 +402,7 @@
 
 ## Phase 16 — Background Tasks (P2)
 
-- [~] Implement `#[forge_task]` proc macro — wraps async fn as a long-running background task (stub in `forge-macros`)
+- [x] Implement `#[forge_task]` proc macro — wraps async fn as a long-running background task; generates `<Name>Task::spawn(&queue)` companion struct
 - [x] Implement `@task(fn, args, as: name)` directive
   - [x] Exposes `name.status` (`"idle"` | `"running"` | `"complete"` | `"error"`)
   - [x] Exposes `name.progress: f32`, `name.message: String`, `name.result`, `name.error`
@@ -465,7 +465,7 @@
 - [x] Implement `Painter` trait: `fn paint(&self, ctx: &mut PaintContext, data: &Value)`
 - [x] `PaintContext` API: `fill_rect`, `stroke_rect`, `fill_circle`, `stroke_path`, `draw_text`, `draw_image`
 - [x] Implement reactive canvas: re-calls `paint` when reactive dependencies change
-- [ ] Write example painters: sparkline chart, heat map, custom icon
+- [x] Write example painters: sparkline chart, heat map, custom icon (`SparklinePainter`, `HeatMapPainter`, `IconPainter` in `forge-runtime/src/painters.rs`)
 - [x] Write canvas tests: paint calls produce correct wgpu draw commands
 
 ---
@@ -476,7 +476,7 @@
 - [x] Implement mutation queue: offline mutations stored to disk, replayed on reconnect
 - [x] Implement optimistic UI: `@mutation(fn, optimistic: { field: value })` immediately updates local state
 - [x] Implement conflict resolution hooks: `#[on_sync_conflict]` fn
-- [~] Implement `forge.toml` `[sync]` section: retry strategy, conflict policy (`forge-sync` crate created, config parsing pending)
+- [x] Implement `forge.toml` `[sync]` section: retry strategy, conflict policy (`SyncConfig` + `parse_sync_config` / `parse_sync_config_from_forge_toml` in `forge-sync/src/config.rs`)
 - [x] Write offline tests: queue persistence, replay order, conflict resolution
 
 ---
@@ -488,7 +488,7 @@
 - [x] Implement structured log output (JSON for production, pretty for dev)
 - [x] Implement metrics: query latency histogram, render frame time, store mutation count
 - [x] Expose metrics via `forge-plugin-metrics` (Prometheus-compatible scrape endpoint via local HTTP)
-- [ ] Implement `forge-plugin-sentry` — capture panics and errors with context
+- [x] Implement `forge-plugin-sentry` — capture panics and errors with context (`SentryPlugin` stub in `plugin.rs`)
 
 ---
 

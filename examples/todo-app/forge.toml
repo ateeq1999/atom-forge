@@ -1,16 +1,40 @@
+[app]
 name = "todo-app"
 version = "0.1.0"
 description = "Todo App built with Atom Forge"
 
-[theme]
-name = "Todo Theme"
-colors = { primary = "#3b82f6", secondary = "#64748b", accent = "#10b981" }
-
-[build]
-devtools = true
-
 [window]
-title = "Todo App"
+title = "Todos"
 width = 800
 height = 600
 resizable = true
+min_width = 480
+min_height = 400
+
+[logging]
+level = "info"
+
+[theme]
+mode = "system"
+
+[theme.light]
+primary     = "#3b82f6"
+secondary   = "#64748b"
+background  = "#f9fafb"
+surface     = "#ffffff"
+on_primary  = "#ffffff"
+on_surface  = "#111827"
+accent      = "#10b981"
+error       = "#ef4444"
+radius      = "0.5rem"
+
+[theme.dark]
+primary     = "#60a5fa"
+secondary   = "#94a3b8"
+background  = "#111827"
+surface     = "#1f2937"
+on_primary  = "#1e3a5f"
+on_surface  = "#f9fafb"
+accent      = "#34d399"
+error       = "#f87171"
+radius      = "0.5rem"

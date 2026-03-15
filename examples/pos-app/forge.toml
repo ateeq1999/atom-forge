@@ -1,16 +1,40 @@
+[app]
 name = "pos-app"
 version = "0.1.0"
-description = "POS System built with Atom Forge"
-
-[theme]
-name = "POS Theme"
-colors = { primary = "#059669", secondary = "#374151", accent = "#f59e0b" }
-
-[build]
-devtools = true
+description = "Point-of-Sale demo built with Atom Forge"
 
 [window]
 title = "POS System"
-width = 1200
+width  = 1280
 height = 800
 resizable = true
+min_width  = 900
+min_height = 600
+
+[logging]
+level = "info"
+
+[theme]
+mode = "system"
+
+[theme.light]
+primary     = "#059669"
+secondary   = "#374151"
+background  = "#f9fafb"
+surface     = "#ffffff"
+on_primary  = "#ffffff"
+on_surface  = "#111827"
+accent      = "#f59e0b"
+error       = "#dc2626"
+radius      = "0.5rem"
+
+[theme.dark]
+primary     = "#34d399"
+secondary   = "#9ca3af"
+background  = "#111827"
+surface     = "#1f2937"
+on_primary  = "#064e3b"
+on_surface  = "#f9fafb"
+accent      = "#fbbf24"
+error       = "#f87171"
+radius      = "0.5rem"
