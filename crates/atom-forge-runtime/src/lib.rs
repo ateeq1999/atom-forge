@@ -1,7 +1,10 @@
 //! Atom Forge Runtime - Core runtime for Atom Forge
 //! Widget tree, signals, rendering pipeline
 
+pub mod canvas;
+pub mod dragdrop;
 pub mod error;
+pub mod offline;
 pub mod accessibility;
 pub mod devtools;
 pub mod i18n;
@@ -16,6 +19,20 @@ pub mod theme;
 pub mod tokens;
 pub mod widget;
 pub mod window;
+
+pub use canvas::{
+    Canvas, CanvasManager, Color, PaintCommand, PaintContext, Painter, Point,
+};
+
+pub use dragdrop::{
+    DragDropManager, DragEvent, Draggable, DropEffect, Droppable, FileDropHandler, Position,
+};
+
+pub use i18n::{I18n, I18nDirective};
+
+pub use offline::{
+    ConflictPolicy, ConflictResolver, Mutation, NetworkStatus, OfflineManager, SyncQueue,
+};
 
 pub use store::{
     InMemoryStore, PersistedStore, Persister, Store, StoreBuilder, StoreDevtools, StoreRegistry,

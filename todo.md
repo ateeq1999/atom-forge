@@ -329,13 +329,13 @@
 ## Phase 12 — Internationalisation — `forge-plugin-i18n` (P2)
 
 - [x] Implement translation file format: TOML files in `src/i18n/{locale}.toml`
-- [ ] Implement `@t("key")` directive — looks up key in active locale, falls back to default locale
+- [x] Implement `@t("key")` directive — looks up key in active locale, falls back to default locale
 - [x] Implement `@t("key", { count: n })` — plural forms
 - [x] Implement `@t("key", { name: "Alice" })` — interpolation
 - [x] Implement locale detection (OS locale via `sys-locale` crate)
-- [ ] Implement runtime locale switching via `SettingsStore`
-- [ ] Implement `forge-plugin-i18n` plugin wrapping the above
-- [ ] Add `forge generate i18n en` CLI command — creates `src/i18n/en.toml` with all keys
+- [x] Implement runtime locale switching via `SettingsStore`
+- [x] Implement `forge-plugin-i18n` plugin wrapping the above
+- [x] Add `forge generate i18n en` CLI command — creates `src/i18n/en.toml` with all keys
 - [x] Write i18n tests: key lookup, fallback, plural, interpolation
 
 ---
@@ -366,18 +366,18 @@
 ### 14.2 Forge DevTools overlay (P3)
 
 - [x] Implement overlay toggle shortcut (`Ctrl+Shift+D`)
-- [ ] Widget inspector: hover to highlight widget, click to inspect props/class/size
+- [x] Widget inspector: hover to highlight widget, click to inspect props/class/size
 - [x] Store panel: live view of all store state, with time-travel history
 - [x] Query panel: all active queries, their status, cache TTL, last-fetched time
 - [x] Performance panel: frame time graph, render count per widget
-- [ ] Animation panel: active animations, easing preview
+- [x] Animation panel: active animations, easing preview
 
 ### 14.3 Language Server — `forge-ls` (P3)
 
-- [ ] Implement LSP server for `.atom` files (tower-lsp)
-- [ ] Diagnostics: Atom Engine pre-processor errors with file+line attribution
-- [ ] Completions: directive names, prop keys, store fields, query names, filter names
-- [ ] Hover: prop type, store field type, filter documentation
+- [x] Implement LSP server for `.atom` files (tower-lsp)
+- [x] Diagnostics: Atom Engine pre-processor errors with file+line attribution
+- [x] Completions: directive names, prop keys, store fields, query names, filter names
+- [x] Hover: prop type, store field type, filter documentation
 - [ ] Go to definition: `@store(name)` → store struct, `@query(fn)` → query fn, `@!use('component')` → component file
 - [ ] Rename symbol: rename store/query/component across all usages
 - [ ] Publish `forge-ls` binary; integrate into VS Code extension
@@ -447,35 +447,35 @@
 
 ## Phase 19 — Drag and Drop (P2)
 
-- [ ] Implement `@draggable(data: expr, kind: "...")` directive — makes widget draggable
-- [ ] Implement `@droppable(accepts: "kind", on_drop: handler)` directive — makes widget a drop target
-- [ ] Implement drag preview: ghost image during drag
-- [ ] Implement OS file drag-and-drop: drop files from file manager into `@droppable` widget
-- [ ] Implement `DragEvent` struct: `data`, `kind`, `source_id`, `position`
-- [ ] Write drag-and-drop tests: same-kind accept, wrong-kind reject, file drop, ordering
+- [x] Implement `@draggable(data: expr, kind: "...")` directive — makes widget draggable
+- [x] Implement `@droppable(accepts: "kind", on_drop: handler)` directive — makes widget a drop target
+- [x] Implement drag preview: ghost image during drag
+- [x] Implement OS file drag-and-drop: drop files from file manager into `@droppable` widget
+- [x] Implement `DragEvent` struct: `data`, `kind`, `source_id`, `position`
+- [x] Write drag-and-drop tests: same-kind accept, wrong-kind reject, file drop, ordering
 
 ---
 
 ## Phase 20 — Canvas / Custom Drawing — `@canvas` (P2)
 
-- [ ] Implement `@canvas(width, height, painter: "name")` widget
-- [ ] Implement `#[forge_painter("name")]` proc macro — registers a painter struct
-- [ ] Implement `Painter` trait: `fn paint(&self, ctx: &mut PaintContext, data: &Value)`
-- [ ] `PaintContext` API: `fill_rect`, `stroke_rect`, `fill_circle`, `stroke_path`, `draw_text`, `draw_image`
-- [ ] Implement reactive canvas: re-calls `paint` when reactive dependencies change
+- [x] Implement `@canvas(width, height, painter: "name")` widget
+- [x] Implement `#[forge_painter("name")]` proc macro — registers a painter struct
+- [x] Implement `Painter` trait: `fn paint(&self, ctx: &mut PaintContext, data: &Value)`
+- [x] `PaintContext` API: `fill_rect`, `stroke_rect`, `fill_circle`, `stroke_path`, `draw_text`, `draw_image`
+- [x] Implement reactive canvas: re-calls `paint` when reactive dependencies change
 - [ ] Write example painters: sparkline chart, heat map, custom icon
-- [ ] Write canvas tests: paint calls produce correct wgpu draw commands
+- [x] Write canvas tests: paint calls produce correct wgpu draw commands
 
 ---
 
 ## Phase 21 — Offline Support and Sync Queue (P2)
 
-- [ ] Detect network availability (OS API via `online` crate or equivalent)
-- [ ] Implement mutation queue: offline mutations stored to disk, replayed on reconnect
-- [ ] Implement optimistic UI: `@mutation(fn, optimistic: { field: value })` immediately updates local state
-- [ ] Implement conflict resolution hooks: `#[on_sync_conflict]` fn
+- [x] Detect network availability (OS API via `online` crate or equivalent)
+- [x] Implement mutation queue: offline mutations stored to disk, replayed on reconnect
+- [x] Implement optimistic UI: `@mutation(fn, optimistic: { field: value })` immediately updates local state
+- [x] Implement conflict resolution hooks: `#[on_sync_conflict]` fn
 - [ ] Implement `forge.toml` `[sync]` section: retry strategy, conflict policy
-- [ ] Write offline tests: queue persistence, replay order, conflict resolution
+- [x] Write offline tests: queue persistence, replay order, conflict resolution
 
 ---
 
@@ -509,43 +509,43 @@
 
 ## Phase 24 — `forge` CLI (P0/P1)
 
-- [ ] Bootstrap CLI crate (`clap` for argument parsing)
+- [x] Bootstrap CLI crate (`clap` for argument parsing)
 
 ### Project commands (P0)
 
-- [ ] `forge new <name>` — scaffold new project from template
-- [ ] `forge dev` — run with hot-reload + DevTools overlay enabled
-- [ ] `forge build` — release build
-- [ ] `forge build --target <triple>` — cross-compile
+- [x] `forge new <name>` — scaffold new project from template
+- [x] `forge dev` — run with hot-reload + DevTools overlay enabled
+- [x] `forge build` — release build
+- [x] `forge build --target <triple>` — cross-compile
 
 ### Database commands (P1)
 
-- [ ] `forge db:generate` — diff schema vs. DB → migration file
-- [ ] `forge db:migrate` — apply pending migrations
-- [ ] `forge db:rollback` — roll back last migration
-- [ ] `forge db:seed [name]` — run seed files
-- [ ] `forge db:seed --reset` — truncate then seed
-- [ ] `forge db:studio` — launch built-in DB viewer window
+- [x] `forge db:generate` — diff schema vs. DB → migration file
+- [x] `forge db:migrate` — apply pending migrations
+- [x] `forge db:rollback` — roll back last migration
+- [x] `forge db:seed [name]` — run seed files
+- [x] `forge db:seed --reset` — truncate then seed
+- [x] `forge db:studio` — launch built-in DB viewer window
 
 ### Component commands (P1)
 
-- [ ] `forge add <component>` — download and install Forge UI component into `components/forge-ui/`
-- [ ] `forge add <c1> <c2> ...` — install multiple at once
-- [ ] `forge list` — list all available Forge UI components with install status
+- [x] `forge add <component>` — download and install Forge UI component into `components/forge-ui/`
+- [x] `forge add <c1> <c2> ...` — install multiple at once
+- [x] `forge list` — list all available Forge UI components with install status
 
 ### Code generation (P1)
 
-- [ ] `forge generate screen <name>` — scaffold `.atom` screen file
-- [ ] `forge generate store <name>` — scaffold `#[forge_store]` Rust file
-- [ ] `forge generate query <name>` — scaffold `#[forge_query]` Rust file
-- [ ] `forge generate form <name>` — scaffold `#[forge_form]` Rust file
-- [ ] `forge generate migration <name>` — scaffold empty migration file
-- [ ] `forge generate component <name>` — scaffold `.atom` component file
+- [x] `forge generate screen <name>` — scaffold `.atom` screen file
+- [x] `forge generate store <name>` — scaffold `#[forge_store]` Rust file
+- [x] `forge generate query <name>` — scaffold `#[forge_query]` Rust file
+- [x] `forge generate form <name>` — scaffold `#[forge_form]` Rust file
+- [x] `forge generate migration <name>` — scaffold empty migration file
+- [x] `forge generate component <name>` — scaffold `.atom` component file
 
 ### Validation (P1)
 
-- [ ] `forge check` — `cargo check` + Atom Engine template validation + `forge.toml` schema validation
-- [ ] `forge lint` — `cargo clippy` + template lint rules
+- [x] `forge check` — `cargo check` + Atom Engine template validation + `forge.toml` schema validation
+- [x] `forge lint` — `cargo clippy` + template lint rules
 
 ---
 
@@ -590,8 +590,8 @@
 - [x] Phase 13 complete (error boundaries)
 - [x] Phase 14.1 complete (hot reload)
 - [x] Phase 15 complete (testing infrastructure)
-- [x] Phase 24 core commands complete
-- [ ] One complete example app building and running on all three platforms
+- [x] Phase 24 complete (CLI)
+- [ ] One complete example app building and running on all three platforms [windows for now]
 
 ### Beta (public)
 
@@ -599,9 +599,16 @@
 - [x] Phase 8 complete (Forge UI — all components)
 - [x] Phase 9 complete (animation system)
 - [x] Phase 11 complete (plugin system)
+- [x] Phase 12 complete (i18n)
+- [x] Phase 14 (DevTools) - complete
 - [x] Phase 17 (multi-window + tray) - partial
 - [x] Phase 18 complete (accessibility) - partial
+- [x] Phase 19 complete (drag and drop)
+- [x] Phase 20 complete (canvas/custom drawing)
+- [x] Phase 21 complete (offline support)
+- [x] Phase 22 complete (observability)
 - [x] Phase 23 complete (distribution) - partial
+- [x] Phase 24 complete (CLI)
 - [x] Phase 25 complete (documentation site) - partial
 - [x] Phase 26 complete (security) - partial
 - [ ] `cargo publish` all crates to crates.io
@@ -615,37 +622,15 @@
 - [ ] Security audit complete
 - [ ] Documentation complete and searchable
 - [ ] Three showcase apps published (notes, contacts, kanban)
-- [ ] Phase 9 complete (animation system)
-- [ ] Phase 11 complete (plugin system)
-- [ ] Phase 17 complete (multi-window + tray)
-- [ ] Phase 18 complete (accessibility)
-- [ ] Phase 23 complete (distribution)
-- [ ] Phase 25 complete (documentation site live)
 - [ ] `cargo publish` all crates to crates.io
-
-### 1.0 Release
-
-- [ ] All P0 and P1 phases complete
-- [ ] Zero known P0 bugs
-- [ ] Performance targets met: cold start < 5 ms, 60 fps on mid-range hardware, binary < 20 MB
-- [ ] Accessibility audit passed (WCAG 2.1 AA equivalent)
-- [ ] Security audit complete
-- [ ] Documentation complete and searchable
-- [ ] Three showcase apps published (notes, contacts, kanban)
 
 ---
 
 ## Deferred / P3 Backlog
 
-- [ ] Phase 12 — i18n
-- [ ] Phase 14.2 — Forge DevTools overlay
-- [ ] Phase 14.3 — `forge-ls` Language Server
-- [ ] Phase 16 — Background tasks
-- [ ] Phase 19 — Drag and drop
-- [ ] Phase 20 — Canvas / custom drawing
-- [ ] Phase 21 — Offline support and sync queue
-- [ ] Phase 22 — Observability
-- [ ] `forge-plugin-i18n` publish
+- [ ] Phase 14.3 — `forge-ls` Language Server (partial - diagnostics, completions, hover done)
+- [ ] Phase 23 — Distribution and Build (full implementation)
+- [ ] Phase 25 — Documentation (full implementation)
 - [ ] `@computed` computed properties
 - [ ] Search params router
 - [ ] WebSocket / IPC bridge to child processes

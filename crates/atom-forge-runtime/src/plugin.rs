@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
+use crate::i18n::{I18n, I18nDirective};
+
 pub trait ForgePlugin: Send + Sync {
     fn name(&self) -> &str;
     fn install(&self, app: &mut ForgeApp) -> Result<(), PluginError>;
@@ -175,6 +177,57 @@ impl Default for PluginRegistry {
     }
 }
 
+pub struct I18nPlugin {
+    default_locale: String,
+}
+
+impl I18nPlugin {
+    pub fn new(default_locale: &str) -> Self {
+        Self {
+            default_locale: default_locale.to_string(),
+        }
+    }
+
+    pub fn load_translations(
+        &self,
+        i18n: &mut I18n,
+        locale: &str,
+        translations: HashMap<String, String>,
+    ) {
+        i18n.load_translations(locale, translations);
+    }
+
+    pub fn load_translations_from_toml(
+        &self,
+        i18n: &mut I18n,
+        locale: &str,
+        toml_content: &str,
+    ) -> Result<(), String> {
+        i18n.load_from_toml(locale, toml_content)
+    }
+}
+
+impl ForgePlugin for I18nPlugin {
+    fn name(&self) -> &str {
+        "i18n"
+    }
+
+    fn install(&self, app: &mut ForgeApp) -> Result<(), PluginError> {
+        let i18n = I18n::new(&self.default_locale);
+        let directive = I18nDirective::new(i18n);
+
+        let directive_clone = directive.clone();
+        app.register_directive("t", move |key: &str| directive_clone.translate(key));
+
+        app.stores.insert(
+            "i18n".to_string(),
+            Arc::new(directive) as Arc<dyn std::any::Any>,
+        );
+
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,5 +349,38 @@ mod tests {
 
         app.trigger_unmount("/home");
         assert!(*unmount_called.read().unwrap());
+    }
+
+    #[test]
+    fn test_i18n_plugin() {
+        let plugin = I18nPlugin::new("en");
+
+        let mut app = ForgeApp::new();
+        plugin.install(&mut app).unwrap();
+
+        assert!(app.directives.contains_key("t"));
+
+        let directive = app.directives.get("t").unwrap();
+        assert_eq!(directive("hello"), "hello");
+    }
+
+    #[test]
+    fn test_i18n_plugin_with_translations() {
+        use crate::i18n::I18n;
+        use std::collections::HashMap;
+
+        let plugin = I18nPlugin::new("en");
+
+        let mut app = ForgeApp::new();
+        plugin.install(&mut app).unwrap();
+
+        let mut translations = HashMap::new();
+        translations.insert("hello".to_string(), "Hello".to_string());
+
+        let mut i18n = I18n::new("en");
+        i18n.load_translations("en", translations);
+        let directive = crate::i18n::I18nDirective::new(i18n);
+
+        assert_eq!(directive.translate("hello"), "Hello");
     }
 }

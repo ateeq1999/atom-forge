@@ -147,12 +147,22 @@ pub struct ConflictResolver {
     policy: ConflictPolicy,
 }
 
-#[derive(Debug, Clone)]
 pub enum ConflictPolicy {
     LastWriteWins,
     FirstWriteWins,
     Manual,
     Custom(Box<dyn Fn(serde_json::Value, serde_json::Value) -> serde_json::Value + Send + Sync>),
+}
+
+impl std::fmt::Debug for ConflictPolicy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ConflictPolicy::LastWriteWins => write!(f, "LastWriteWins"),
+            ConflictPolicy::FirstWriteWins => write!(f, "FirstWriteWins"),
+            ConflictPolicy::Manual => write!(f, "Manual"),
+            ConflictPolicy::Custom(_) => write!(f, "Custom(...)"),
+        }
+    }
 }
 
 impl ConflictResolver {
@@ -259,5 +269,221 @@ impl OfflineManager {
 impl Default for OfflineManager {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_mutation_new() {
+        let mutation = Mutation::new("createUser", serde_json::json!({"name": "Alice"}));
+        
+        assert!(!mutation.id.is_empty());
+        assert_eq!(mutation.name, "createUser");
+        assert_eq!(mutation.variables.get("name").unwrap(), "Alice");
+        assert!(mutation.optimistic_data.is_none());
+        assert_eq!(mutation.retry_count, 0);
+    }
+
+    #[tokio::test]
+    async fn test_mutation_with_optimistic() {
+        let mutation = Mutation::new("updateUser", serde_json::json!({"id": 1}))
+            .with_optimistic(serde_json::json!({"name": "Bob"}));
+        
+        assert!(mutation.optimistic_data.is_some());
+        assert_eq!(mutation.optimistic_data.unwrap().get("name").unwrap(), "Bob");
+    }
+
+    #[tokio::test]
+    async fn test_mutation_increment_retry() {
+        let mut mutation = Mutation::new("test", serde_json::json!({}));
+        
+        mutation.increment_retry();
+        assert_eq!(mutation.retry_count, 1);
+        
+        mutation.increment_retry();
+        assert_eq!(mutation.retry_count, 2);
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_new() {
+        let queue = SyncQueue::new(10);
+        assert!(queue.is_empty().await);
+        assert_eq!(queue.len().await, 0);
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_enqueue() {
+        let queue = SyncQueue::new(10);
+        let mutation = Mutation::new("test", serde_json::json!({}));
+        
+        let result = queue.enqueue(mutation).await;
+        assert!(result.is_ok());
+        assert_eq!(queue.len().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_dequeue() {
+        let queue = SyncQueue::new(10);
+        let mutation = Mutation::new("test", serde_json::json!({"id": 1}));
+        
+        queue.enqueue(mutation).await;
+        
+        let dequeued = queue.dequeue().await;
+        assert!(dequeued.is_some());
+        assert_eq!(dequeued.unwrap().name, "test");
+        assert!(queue.is_empty().await);
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_peek() {
+        let queue = SyncQueue::new(10);
+        let mutation = Mutation::new("first", serde_json::json!({}));
+        
+        queue.enqueue(mutation).await;
+        
+        let peeked = queue.peek().await;
+        assert!(peeked.is_some());
+        assert_eq!(peeked.unwrap().name, "first");
+        assert_eq!(queue.len().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_full() {
+        let queue = SyncQueue::new(2);
+        
+        queue.enqueue(Mutation::new("1", serde_json::json!({}))).await;
+        queue.enqueue(Mutation::new("2", serde_json::json!({}))).await;
+        
+        let result = queue.enqueue(Mutation::new("3", serde_json::json!({}))).await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_sync_queue_clear() {
+        let queue = SyncQueue::new(10);
+        
+        queue.enqueue(Mutation::new("1", serde_json::json!({}))).await;
+        queue.enqueue(Mutation::new("2", serde_json::json!({}))).await;
+        
+        queue.clear().await;
+        
+        assert!(queue.is_empty().await);
+    }
+
+    #[test]
+    fn test_conflict_resolver_last_write_wins() {
+        let resolver = ConflictResolver::new(ConflictPolicy::LastWriteWins);
+        
+        let local = serde_json::json!({"value": "local"});
+        let remote = serde_json::json!({"value": "remote"});
+        
+        let result = resolver.resolve(local, remote);
+        assert_eq!(result.get("value").unwrap(), "remote");
+    }
+
+    #[test]
+    fn test_conflict_resolver_first_write_wins() {
+        let resolver = ConflictResolver::new(ConflictPolicy::FirstWriteWins);
+        
+        let local = serde_json::json!({"value": "local"});
+        let remote = serde_json::json!({"value": "remote"});
+        
+        let result = resolver.resolve(local, remote);
+        assert_eq!(result.get("value").unwrap(), "local");
+    }
+
+    #[test]
+    fn test_conflict_resolver_manual() {
+        let resolver = ConflictResolver::new(ConflictPolicy::Manual);
+        
+        let local = serde_json::json!({"value": "local"});
+        let remote = serde_json::json!({"value": "remote"});
+        
+        let result = resolver.resolve(local, remote);
+        assert_eq!(result.get("value").unwrap(), "remote");
+    }
+
+    #[test]
+    fn test_conflict_resolver_custom() {
+        let resolver = ConflictResolver::new(ConflictPolicy::Custom(Box::new(|local, _remote| {
+            local
+        })));
+        
+        let local = serde_json::json!({"value": "local"});
+        let remote = serde_json::json!({"value": "remote"});
+        
+        let result = resolver.resolve(local, remote);
+        assert_eq!(result.get("value").unwrap(), "local");
+    }
+
+    #[test]
+    fn test_network_status_online() {
+        let status = NetworkStatus::online();
+        assert!(status.is_online());
+        assert!(matches!(status.connection_type, ConnectionType::Unknown));
+    }
+
+    #[test]
+    fn test_network_status_offline() {
+        let status = NetworkStatus::offline();
+        assert!(!status.is_online());
+    }
+
+    #[tokio::test]
+    async fn test_offline_manager_new() {
+        let manager = OfflineManager::new();
+        assert!(manager.is_online().await);
+    }
+
+    #[tokio::test]
+    async fn test_offline_manager_queue_mutation() {
+        let manager = OfflineManager::new();
+        let mutation = Mutation::new("test", serde_json::json!({"id": 1}));
+        
+        let result = manager.queue_mutation(mutation).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_offline_manager_process_queue() {
+        let manager = OfflineManager::new();
+        
+        manager.queue_mutation(Mutation::new("test", serde_json::json!({}))).await;
+        
+        let processed = manager.process_queue().await;
+        assert!(processed.is_ok());
+        assert_eq!(processed.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_offline_manager_set_online() {
+        let manager = OfflineManager::new();
+        
+        manager.set_online(false).await;
+        assert!(!manager.is_online().await);
+        
+        manager.set_online(true).await;
+        assert!(manager.is_online().await);
+    }
+
+    #[tokio::test]
+    async fn test_offline_manager_on_sync_callback() {
+        use std::sync::{Arc, Mutex};
+        
+        let called = Arc::new(Mutex::new(false));
+        let called_clone = called.clone();
+        
+        let manager = OfflineManager::new().on_sync(move || {
+            *called_clone.lock().unwrap() = true;
+        });
+        
+        manager.set_online(false).await;
+        assert!(!*called.lock().unwrap());
+        
+        manager.set_online(true).await;
+        assert!(*called.lock().unwrap());
     }
 }

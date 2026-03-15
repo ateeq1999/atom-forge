@@ -93,11 +93,57 @@ impl I18n {
             _ => format!("{}.other", key),
         };
         
-        self.get_translation(&locale, &plural_key)
+        let translation = self.get_translation(&locale, &plural_key);
+        
+        translation.replace("%d", &count.to_string())
     }
 
     pub fn set_fallback_enabled(&mut self, enabled: bool) {
         self.fallback_enabled = enabled;
+    }
+}
+
+#[derive(Clone)]
+pub struct I18nDirective {
+    i18n: Arc<I18n>,
+}
+
+impl I18nDirective {
+    pub fn new(i18n: I18n) -> Self {
+        Self {
+            i18n: Arc::new(i18n),
+        }
+    }
+
+    pub fn translate(&self, key: &str) -> String {
+        self.i18n.t(key)
+    }
+
+    pub fn translate_with_args(&self, key: &str, args: std::collections::HashMap<String, String>) -> String {
+        self.i18n.t_with_args(key, &args)
+    }
+
+    pub fn translate_plural(&self, key: &str, count: i64) -> String {
+        self.i18n.pluralize(key, count)
+    }
+
+    pub fn parse_args(args: &str) -> std::collections::HashMap<String, String> {
+        let mut result = std::collections::HashMap::new();
+        
+        if args.is_empty() {
+            return result;
+        }
+        
+        for pair in args.split(',') {
+            let parts: Vec<&str> = pair.split('=').collect();
+            if parts.len() == 2 {
+                let key = parts[0].trim();
+                let value = parts[1].trim().trim_matches('"');
+                result.insert(key.to_string(), value.to_string());
+            }
+        }
+        
+        result
     }
 }
 
@@ -166,7 +212,7 @@ mod tests {
         
         assert_eq!(i18n.pluralize("items", 0), "No items");
         assert_eq!(i18n.pluralize("items", 1), "One item");
-        assert_eq!(i18n.pluralize("items", 5), "%d items");
+        assert_eq!(i18n.pluralize("items", 5), "5 items");
     }
 
     #[test]
@@ -211,5 +257,65 @@ mod tests {
         // We can't easily test set_locale in sync context
         // Just verify translations work
         assert_eq!(i18n.get_locale_sync(), "en");
+    }
+
+    #[test]
+    fn test_i18n_directive_creation() {
+        let mut i18n = I18n::new("en");
+        let mut translations = HashMap::new();
+        translations.insert("greeting".to_string(), "Hello".to_string());
+        i18n.load_translations("en", translations);
+        
+        let directive = I18nDirective::new(i18n);
+        
+        assert_eq!(directive.translate("greeting"), "Hello");
+    }
+
+    #[test]
+    fn test_i18n_directive_with_args() {
+        let mut i18n = I18n::new("en");
+        let mut translations = HashMap::new();
+        translations.insert("greeting".to_string(), "Hello, {name}!".to_string());
+        i18n.load_translations("en", translations);
+        
+        let directive = I18nDirective::new(i18n);
+        
+        let mut args = std::collections::HashMap::new();
+        args.insert("name".to_string(), "World".to_string());
+        
+        assert_eq!(directive.translate_with_args("greeting", args), "Hello, World!");
+    }
+
+    #[test]
+    fn test_i18n_directive_plural() {
+        let mut i18n = I18n::new("en");
+        let mut translations = HashMap::new();
+        translations.insert("items.zero".to_string(), "No items".to_string());
+        translations.insert("items.one".to_string(), "One item".to_string());
+        translations.insert("items.other".to_string(), "%d items".to_string());
+        i18n.load_translations("en", translations);
+        
+        let directive = I18nDirective::new(i18n);
+        
+        assert_eq!(directive.translate_plural("items", 0), "No items");
+        assert_eq!(directive.translate_plural("items", 1), "One item");
+        assert_eq!(directive.translate_plural("items", 5), "5 items");
+    }
+
+    #[test]
+    fn test_parse_args() {
+        let args = r#"name="World", count=5"#;
+        let parsed = I18nDirective::parse_args(args);
+        
+        assert_eq!(parsed.get("name").unwrap(), "World");
+        assert_eq!(parsed.get("count").unwrap(), "5");
+    }
+
+    #[test]
+    fn test_parse_empty_args() {
+        let args = "";
+        let parsed = I18nDirective::parse_args(args);
+        
+        assert!(parsed.is_empty());
     }
 }

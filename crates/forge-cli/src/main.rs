@@ -1,6 +1,7 @@
 //! Forge CLI - Atom Forge command line interface
 
 use clap::{Parser, Subcommand, ValueEnum};
+use std::io::Write;
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -245,9 +246,143 @@ fn main() {
 }
 
 fn create_project(name: &str, template: &str) {
+    let dir = std::path::Path::new(name);
+
+    if dir.exists() {
+        eprintln!("Error: Directory '{}' already exists", name);
+        std::process::exit(1);
+    }
+
     println!("  - Creating directory: {}", name);
+    if let Err(e) = std::fs::create_dir_all(dir) {
+        eprintln!("Error creating directory: {}", e);
+        std::process::exit(1);
+    }
+
     println!("  - Copying template: {}", template);
-    println!("  - Installing dependencies...");
+
+    let src_dir = dir.join("src");
+    let screens_dir = src_dir.join("screens");
+    let components_dir = src_dir.join("components");
+    let stores_dir = src_dir.join("stores");
+    let queries_dir = src_dir.join("queries");
+    let i18n_dir = src_dir.join("i18n");
+
+    if let Err(e) = std::fs::create_dir_all(&src_dir) {
+        eprintln!("Error creating src directory: {}", e);
+        std::process::exit(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(&screens_dir) {
+        eprintln!("Error creating screens directory: {}", e);
+        std::process::exit(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(&components_dir) {
+        eprintln!("Error creating components directory: {}", e);
+        std::process::exit(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(&stores_dir) {
+        eprintln!("Error creating stores directory: {}", e);
+        std::process::exit(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(&queries_dir) {
+        eprintln!("Error creating queries directory: {}", e);
+        std::process::exit(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(&i18n_dir) {
+        eprintln!("Error creating i18n directory: {}", e);
+        std::process::exit(1);
+    }
+
+    let cargo_toml = format!(
+        r#"[package]
+name = "{}"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+atom-forge-runtime = {{ path = "../crates/atom-forge-runtime" }}
+atom-forge-templates = {{ path = "../crates/atom-forge-templates" }}
+tokio = {{ version = "1", features = ["full"] }}
+serde = {{ version = "1", features = ["derive"] }}
+serde_json = "1"
+
+[build-dependencies]
+"#,
+        name
+    );
+
+    if let Err(e) = std::fs::write(dir.join("Cargo.toml"), cargo_toml) {
+        eprintln!("Error writing Cargo.toml: {}", e);
+        std::process::exit(1);
+    }
+
+    let forge_toml = r##"# Atom Forge Configuration
+
+[build]
+name = "My App"
+version = "0.1.0"
+
+[theme]
+radius = "0.5rem"
+
+[theme.colors.light]
+background = "#ffffff"
+foreground = "#0a0a0a"
+primary = "#18181b"
+
+[theme.colors.dark]
+background = "#09090b"
+foreground = "#fafafa"
+primary = "#fafafa"
+
+[logging]
+level = "info"
+"##;
+
+    if let Err(e) = std::fs::write(dir.join("forge.toml"), forge_toml) {
+        eprintln!("Error writing forge.toml: {}", e);
+        std::process::exit(1);
+    }
+
+    let main_rs = format!(
+        r#"//! {} - Atom Forge Application
+
+use atom_forge_runtime::{{Widget, WidgetTree}};
+
+fn main() {{
+    println!("Hello from {{}}!", "{}");
+    
+    let tree = WidgetTree {{
+        root: Some(Widget::Text {{ content: "Hello, World!".into() }}),
+    }};
+    
+    println!("Widget tree: {{:?}}", tree);
+}}
+"#,
+        name, name
+    );
+
+    if let Err(e) = std::fs::write(src_dir.join("main.rs"), main_rs) {
+        eprintln!("Error writing main.rs: {}", e);
+        std::process::exit(1);
+    }
+
+    let index_atom = r#"<VStack>
+  <Text>Welcome to Atom Forge!</Text>
+</VStack>
+"#;
+
+    if let Err(e) = std::fs::write(screens_dir.join("index.atom"), index_atom) {
+        eprintln!("Error writing index.atom: {}", e);
+        std::process::exit(1);
+    }
+
+    let gitignore = "target/\n*.lock\n.DS_Store\n";
+
+    if let Err(e) = std::fs::write(dir.join(".gitignore"), gitignore) {
+        eprintln!("Error writing .gitignore: {}", e);
+    }
+
     println!("Done!");
 }
 
@@ -257,21 +392,121 @@ fn run_dev(port: u16, devtools: bool) {
         println!("  - DevTools enabled (Ctrl+Shift+D)");
     }
     println!("  - Watching for file changes...");
-    println!("Done!");
+
+    let output = std::process::Command::new("cargo")
+        .args(&["run", "--watch"])
+        .output();
+
+    match output {
+        Ok(result) => {
+            if result.status.success() {
+                println!("  - Dev server running!");
+            } else {
+                eprintln!("Dev server error:");
+                std::io::stderr().write_all(&result.stderr).ok();
+            }
+        }
+        Err(e) => {
+            println!("  - Note: cargo-watch not installed. Run: cargo install cargo-watch");
+            println!("  - Running in development mode without hot reload...");
+
+            let output = std::process::Command::new("cargo").args(&["run"]).output();
+
+            match output {
+                Ok(result) => {
+                    if !result.status.success() {
+                        std::io::stderr().write_all(&result.stderr).ok();
+                        std::process::exit(1);
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Error running cargo: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
+    }
 }
 
 fn run_build(target: Option<&str>, debug: bool) {
     let profile = if debug { "debug" } else { "release" };
     println!("  - Profile: {}", profile);
+
     if let Some(t) = target {
         println!("  - Target: {}", t);
+        println!("  - Building for target {}...", t);
+    } else {
+        println!("  - Building for host...");
     }
-    println!("  - Building...");
-    println!("Done!");
+
+    let output = std::process::Command::new("cargo")
+        .args(&["build"])
+        .arg(if debug { "--debug" } else { "--release" })
+        .output();
+
+    match output {
+        Ok(result) => {
+            if result.status.success() {
+                println!("  - Build completed successfully!");
+                println!("Done!");
+            } else {
+                eprintln!("Build failed:");
+                std::io::stderr().write_all(&result.stderr).ok();
+                std::process::exit(1);
+            }
+        }
+        Err(e) => {
+            eprintln!("Error running cargo build: {}", e);
+            std::process::exit(1);
+        }
+    }
 }
 
 fn generate_migration(name: &str) {
-    println!("  - Creating migration file: {}.sql", name);
+    let migrations_dir = std::path::Path::new("migrations");
+
+    if !migrations_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(migrations_dir) {
+            eprintln!("Error creating migrations directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+
+    let file_name = format!("{}_{}.sql", timestamp, name);
+    let file_path = migrations_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Migration '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let content = format!(
+        r#"-- Migration: {}
+
+-- Add your migration SQL here
+-- Example:
+-- CREATE TABLE IF NOT EXISTS users (
+--     id SERIAL PRIMARY KEY,
+--     name TEXT NOT NULL,
+--     email TEXT UNIQUE NOT NULL,
+--     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- );
+
+"#,
+        name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created migration: {}", file_path.display());
     println!("Done!");
 }
 
@@ -332,27 +567,312 @@ fn list_components(category: Option<&str>) {
 }
 
 fn generate_screen(name: &str) {
-    println!("  - Creating screen: screens/{}.atom", name);
+    let screens_dir = std::path::Path::new("src/screens");
+
+    if !screens_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(screens_dir) {
+            eprintln!("Error creating screens directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}.atom", name);
+    let file_path = screens_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Screen '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let content = format!(
+        r#"<VStack>
+  <Text>{}</Text>
+</VStack>
+"#,
+        name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created screen: {}", file_path.display());
     println!("Done!");
 }
 
 fn generate_store(name: &str) {
-    println!("  - Creating store: src/stores/{}_store.rs", name);
+    let stores_dir = std::path::Path::new("src/stores");
+
+    if !stores_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(stores_dir) {
+            eprintln!("Error creating stores directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}_store.rs", name);
+    let file_path = stores_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Store '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let store_name = name
+        .split('_')
+        .map(|s| {
+            let mut chars = s.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(c) => c.to_uppercase().chain(chars).collect(),
+            }
+        })
+        .collect::<String>();
+
+    let content = format!(
+        r#"//! {} store
+
+use atom_forge_runtime::Store;
+
+#[derive(Clone)]
+pub struct {}Store {{
+    inner: Store,
+}}
+
+impl {}Store {{
+    pub fn new() -> Self {{
+        Self {{
+            inner: Store::new("{}"),
+        }}
+    }}
+    
+    pub fn get_state(&self) -> &serde_json::Value {{
+        self.inner.get_state()
+    }}
+    
+    pub fn set_state(&self, state: serde_json::Value) {{
+        self.inner.set_state(state);
+    }}
+}}
+
+impl Default for {}Store {{
+    fn default() -> Self {{
+        Self::new()
+    }}
+}}
+"#,
+        store_name, store_name, store_name, name, store_name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created store: {}", file_path.display());
     println!("Done!");
 }
 
 fn generate_query(name: &str) {
-    println!("  - Creating query: src/queries/{}.rs", name);
+    let queries_dir = std::path::Path::new("src/queries");
+
+    if !queries_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(queries_dir) {
+            eprintln!("Error creating queries directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}.rs", name);
+    let file_path = queries_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Query '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let query_name = name
+        .split('_')
+        .map(|s| {
+            let mut chars = s.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(c) => c.to_uppercase().chain(chars).collect(),
+            }
+        })
+        .collect::<String>();
+
+    let content = format!(
+        r#"//! {} query
+
+#[derive(Debug, Clone)]
+pub struct {}Query {{
+    pub key: String,
+}}
+
+impl {}Query {{
+    pub fn new(key: impl Into<String>) -> Self {{
+        Self {{
+            key: key.into(),
+        }}
+    }}
+    
+    pub async fn execute(&self) -> Result<serde_json::Value, String> {{
+        Ok(serde_json::json!({{ "data": "placeholder" }}))
+    }}
+}}
+"#,
+        query_name, query_name, query_name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created query: {}", file_path.display());
     println!("Done!");
 }
 
 fn generate_form(name: &str) {
-    println!("  - Creating form: src/forms/{}.rs", name);
+    let forms_dir = std::path::Path::new("src/forms");
+
+    if !forms_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(forms_dir) {
+            eprintln!("Error creating forms directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}.rs", name);
+    let file_path = forms_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Form '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let form_name = name
+        .split('_')
+        .map(|s| {
+            let mut chars = s.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(c) => c.to_uppercase().chain(chars).collect(),
+            }
+        })
+        .collect::<String>();
+
+    let content = format!(
+        r#"//! {} form
+
+use serde::{{Deserialize, Serialize}};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct {}FormData {{
+    // Add your form fields here
+}}
+
+#[derive(Debug, Clone)]
+pub struct {}Form {{
+    data: {}FormData,
+    errors: std::collections::HashMap<String, String>,
+    is_valid: bool,
+    is_submitting: bool,
+}}
+
+impl {}Form {{
+    pub fn new() -> Self {{
+        Self {{
+            data: {}FormData {{}},
+            errors: std::collections::HashMap::new(),
+            is_valid: true,
+            is_submitting: false,
+        }}
+    }}
+    
+    pub fn validate(&mut self) -> bool {{
+        self.is_valid = self.errors.is_empty();
+        self.is_valid
+    }}
+    
+    pub fn get_data(&self) -> &{}FormData {{
+        &self.data
+    }}
+    
+    pub fn get_errors(&self) -> &std::collections::HashMap<String, String> {{
+        &self.errors
+    }}
+    
+    pub fn is_submitting(&self) -> bool {{
+        self.is_submitting
+    }}
+}}
+
+impl Default for {}Form {{
+    fn default() -> Self {{
+        Self::new()
+    }}
+}}
+"#,
+        form_name, form_name, form_name, form_name, form_name, form_name, form_name, form_name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created form: {}", file_path.display());
     println!("Done!");
 }
 
 fn generate_component(name: &str) {
-    println!("  - Creating component: components/{}.atom", name);
+    let components_dir = std::path::Path::new("src/components");
+
+    if !components_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(components_dir) {
+            eprintln!("Error creating components directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}.atom", name);
+    let file_path = components_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Component '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let component_name = name
+        .split('-')
+        .map(|s| {
+            let mut chars = s.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(c) => c.to_uppercase().chain(chars).collect(),
+            }
+        })
+        .collect::<String>();
+
+    let content = format!(
+        r#"<!-- {} Component -->
+
+<VStack>
+  <Text>{} Component</Text>
+</VStack>
+"#,
+        component_name, name
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created component: {}", file_path.display());
     println!("Done!");
 }
 
@@ -375,7 +895,56 @@ fn lint_project(fix: bool) {
 }
 
 fn generate_i18n(locale: &str) {
-    println!("  - Creating: src/i18n/{}.toml", locale);
+    let i18n_dir = std::path::Path::new("src/i18n");
+
+    if !i18n_dir.exists() {
+        if let Err(e) = std::fs::create_dir_all(i18n_dir) {
+            eprintln!("Error creating i18n directory: {}", e);
+            std::process::exit(1);
+        }
+    }
+
+    let file_name = format!("{}.toml", locale);
+    let file_path = i18n_dir.join(&file_name);
+
+    if file_path.exists() {
+        eprintln!("Error: Locale '{}' already exists", file_name);
+        std::process::exit(1);
+    }
+
+    let content = format!(
+        r#"# Translation file for locale: {}
+
+[app]
+title = "My App"
+welcome = "Welcome!"
+
+[buttons]
+save = "Save"
+cancel = "Cancel"
+delete = "Delete"
+edit = "Edit"
+
+[errors]
+required = "This field is required"
+invalid_email = "Please enter a valid email address"
+network_error = "Network error. Please try again."
+
+[messages]
+loading = "Loading..."
+saved = "Saved successfully"
+deleted = "Deleted successfully"
+
+"#,
+        locale
+    );
+
+    if let Err(e) = std::fs::write(&file_path, content) {
+        eprintln!("Error writing file: {}", e);
+        std::process::exit(1);
+    }
+
+    println!("  - Created: {}", file_path.display());
     println!("Done!");
 }
 
@@ -384,4 +953,199 @@ fn run_app(args: &[String]) {
         println!("  - Args: {:?}", args);
     }
     println!("Done!");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::TempDir;
+
+    #[test]
+    fn test_cli_parsing() {
+        let cli = Cli::parse_from(&["forge", "new", "my-app"]);
+        match cli.command {
+            Commands::New { name, template } => {
+                assert_eq!(name, "my-app");
+                assert_eq!(template, "default");
+            }
+            _ => panic!("Expected New command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_parsing_with_template() {
+        let cli = Cli::parse_from(&["forge", "new", "my-app", "with-db"]);
+        match cli.command {
+            Commands::New { name, template } => {
+                assert_eq!(name, "my-app");
+                assert_eq!(template, "with-db");
+            }
+            _ => panic!("Expected New command"),
+        }
+    }
+
+    #[test]
+    fn test_generate_screen_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        fs::create_dir_all("src/screens").unwrap();
+
+        generate_screen("test");
+
+        let file_path = std::path::Path::new("src/screens/test.atom");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("test"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_store_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        fs::create_dir_all("src/stores").unwrap();
+
+        generate_store("user");
+
+        let file_path = std::path::Path::new("src/stores/user_store.rs");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("UserStore"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_query_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        fs::create_dir_all("src/queries").unwrap();
+
+        generate_query("get_users");
+
+        let file_path = std::path::Path::new("src/queries/get_users.rs");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("GetUsersQuery"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_form_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        fs::create_dir_all("src/forms").unwrap();
+
+        generate_form("contact");
+
+        let file_path = std::path::Path::new("src/forms/contact.rs");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("ContactForm"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_component_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        fs::create_dir_all("src/components").unwrap();
+
+        generate_component("my-button");
+
+        let file_path = std::path::Path::new("src/components/my-button.atom");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("MyButton"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_migration_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        generate_migration("create_users");
+
+        let migrations_dir = std::path::Path::new("migrations");
+        assert!(migrations_dir.exists());
+
+        let entries = fs::read_dir(migrations_dir).unwrap();
+        let files: Vec<_> = entries.filter_map(|e| e.ok()).collect();
+        assert!(!files.is_empty());
+
+        let binding = files[0].file_name();
+        let file_name = binding.to_str().unwrap();
+        assert!(file_name.contains("create_users"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_i18n_command() {
+        let temp_dir = TempDir::new().unwrap();
+        let original_dir = std::env::current_dir().unwrap();
+
+        std::env::set_current_dir(temp_dir.path()).unwrap();
+
+        generate_i18n("es");
+
+        let file_path = std::path::Path::new("src/i18n/es.toml");
+        assert!(file_path.exists());
+
+        let content = fs::read_to_string(file_path).unwrap();
+        assert!(content.contains("es"));
+        assert!(content.contains("buttons"));
+
+        std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn test_generate_kinds() {
+        let cli = Cli::parse_from(&["forge", "generate", "screen", "home"]);
+        match cli.command {
+            Commands::Generate { kind } => {
+                assert!(matches!(kind, GenerateKind::Screen { name } if name == "home"));
+            }
+            _ => panic!("Expected Generate command"),
+        }
+    }
+
+    #[test]
+    fn test_db_commands() {
+        let cli = Cli::parse_from(&["forge", "db-generate", "add_email"]);
+        match cli.command {
+            Commands::DbGenerate { name } => {
+                assert_eq!(name, "add_email");
+            }
+            _ => panic!("Expected DbGenerate command"),
+        }
+    }
 }

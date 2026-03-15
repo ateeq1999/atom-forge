@@ -1,8 +1,9 @@
 //! Developer Tooling - Hot reload and DevTools
 
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -86,6 +87,8 @@ pub struct DevTools {
     store_panel: StorePanel,
     query_panel: QueryPanel,
     performance_panel: PerformancePanel,
+    widget_inspector: WidgetInspector,
+    animation_panel: AnimationPanel,
 }
 
 impl DevTools {
@@ -96,6 +99,8 @@ impl DevTools {
             store_panel: StorePanel::new(),
             query_panel: QueryPanel::new(),
             performance_panel: PerformancePanel::new(),
+            widget_inspector: WidgetInspector::new(),
+            animation_panel: AnimationPanel::new(),
         }
     }
 
@@ -117,6 +122,14 @@ impl DevTools {
 
     pub fn performance_panel(&mut self) -> &mut PerformancePanel {
         &mut self.performance_panel
+    }
+
+    pub fn widget_inspector(&mut self) -> &mut WidgetInspector {
+        &mut self.widget_inspector
+    }
+
+    pub fn animation_panel(&mut self) -> &mut AnimationPanel {
+        &mut self.animation_panel
     }
 }
 
@@ -306,6 +319,167 @@ impl Default for PerformancePanel {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct WidgetInspector {
+    selected_widget: Option<WidgetInfo>,
+    hovered_widget: Option<WidgetInfo>,
+    widget_tree: Vec<WidgetInfo>,
+}
+
+#[derive(Debug, Clone)]
+pub struct WidgetInfo {
+    pub id: String,
+    pub widget_type: String,
+    pub props: HashMap<String, serde_json::Value>,
+    pub class: Vec<String>,
+    pub position: WidgetPosition,
+    pub size: WidgetSize,
+    pub children: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct WidgetPosition {
+    pub x: f32,
+    pub y: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct WidgetSize {
+    pub width: f32,
+    pub height: f32,
+}
+
+impl WidgetInspector {
+    pub fn new() -> Self {
+        Self {
+            selected_widget: None,
+            hovered_widget: None,
+            widget_tree: Vec::new(),
+        }
+    }
+
+    pub fn set_widget_tree(&mut self, widgets: Vec<WidgetInfo>) {
+        self.widget_tree = widgets;
+    }
+
+    pub fn select_widget(&mut self, id: &str) {
+        self.selected_widget = self.widget_tree.iter().find(|w| w.id == id).cloned();
+    }
+
+    pub fn hover_widget(&mut self, id: &str) {
+        self.hovered_widget = self.widget_tree.iter().find(|w| w.id == id).cloned();
+    }
+
+    pub fn clear_hover(&mut self) {
+        self.hovered_widget = None;
+    }
+
+    pub fn get_selected(&self) -> Option<&WidgetInfo> {
+        self.selected_widget.as_ref()
+    }
+
+    pub fn get_hovered(&self) -> Option<&WidgetInfo> {
+        self.hovered_widget.as_ref()
+    }
+
+    pub fn get_all_widgets(&self) -> &[WidgetInfo] {
+        &self.widget_tree
+    }
+}
+
+impl Default for WidgetInspector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct AnimationPanel {
+    active_animations: Vec<AnimationInfo>,
+    history: Vec<AnimationInfo>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AnimationInfo {
+    pub id: String,
+    pub widget_id: String,
+    pub property: String,
+    pub from_value: f32,
+    pub to_value: f32,
+    pub current_value: f32,
+    pub duration_ms: u64,
+    pub easing: String,
+    pub progress: f32,
+    pub status: AnimationStatus,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum AnimationStatus {
+    Running,
+    Paused,
+    Completed,
+    Cancelled,
+}
+
+impl AnimationPanel {
+    pub fn new() -> Self {
+        Self {
+            active_animations: Vec::new(),
+            history: Vec::new(),
+        }
+    }
+
+    pub fn start_animation(&mut self, info: AnimationInfo) {
+        self.active_animations.push(info);
+    }
+
+    pub fn update_progress(&mut self, id: &str, progress: f32, current_value: f32) {
+        if let Some(anim) = self.active_animations.iter_mut().find(|a| a.id == id) {
+            anim.progress = progress;
+            anim.current_value = current_value;
+        }
+    }
+
+    pub fn pause_animation(&mut self, id: &str) {
+        if let Some(anim) = self.active_animations.iter_mut().find(|a| a.id == id) {
+            anim.status = AnimationStatus::Paused;
+        }
+    }
+
+    pub fn resume_animation(&mut self, id: &str) {
+        if let Some(anim) = self.active_animations.iter_mut().find(|a| a.id == id) {
+            anim.status = AnimationStatus::Running;
+        }
+    }
+
+    pub fn cancel_animation(&mut self, id: &str) {
+        if let Some(pos) = self.active_animations.iter().position(|a| a.id == id) {
+            let mut anim = self.active_animations.remove(pos);
+            anim.status = AnimationStatus::Cancelled;
+            self.history.push(anim);
+        }
+    }
+
+    pub fn get_active_animations(&self) -> &[AnimationInfo] {
+        &self.active_animations
+    }
+
+    pub fn get_history(&self) -> &[AnimationInfo] {
+        &self.history
+    }
+
+    pub fn clear_completed(&mut self) {
+        self.active_animations
+            .retain(|a| a.status != AnimationStatus::Completed);
+    }
+}
+
+impl Default for AnimationPanel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -406,6 +580,220 @@ mod tests {
         assert_eq!(counts["Button"], 2);
         assert_eq!(counts["Text"], 1);
     }
-}
 
-use std::collections::HashMap;
+    #[test]
+    fn test_widget_inspector_creation() {
+        let inspector = WidgetInspector::new();
+        assert!(inspector.get_selected().is_none());
+        assert!(inspector.get_hovered().is_none());
+    }
+
+    #[test]
+    fn test_widget_inspector_select_widget() {
+        let mut inspector = WidgetInspector::new();
+
+        let widgets = vec![WidgetInfo {
+            id: "btn-1".to_string(),
+            widget_type: "Button".to_string(),
+            props: HashMap::new(),
+            class: vec!["primary".to_string()],
+            position: WidgetPosition { x: 0.0, y: 0.0 },
+            size: WidgetSize {
+                width: 100.0,
+                height: 40.0,
+            },
+            children: vec![],
+        }];
+
+        inspector.set_widget_tree(widgets);
+        inspector.select_widget("btn-1");
+
+        let selected = inspector.get_selected().unwrap();
+        assert_eq!(selected.id, "btn-1");
+        assert_eq!(selected.widget_type, "Button");
+    }
+
+    #[test]
+    fn test_widget_inspector_hover_widget() {
+        let mut inspector = WidgetInspector::new();
+
+        let widgets = vec![WidgetInfo {
+            id: "text-1".to_string(),
+            widget_type: "Text".to_string(),
+            props: HashMap::new(),
+            class: vec![],
+            position: WidgetPosition { x: 10.0, y: 20.0 },
+            size: WidgetSize {
+                width: 50.0,
+                height: 20.0,
+            },
+            children: vec![],
+        }];
+
+        inspector.set_widget_tree(widgets);
+        inspector.hover_widget("text-1");
+
+        let hovered = inspector.get_hovered().unwrap();
+        assert_eq!(hovered.id, "text-1");
+        assert_eq!(hovered.position.x, 10.0);
+    }
+
+    #[test]
+    fn test_widget_inspector_clear_hover() {
+        let mut inspector = WidgetInspector::new();
+
+        let widgets = vec![WidgetInfo {
+            id: "text-1".to_string(),
+            widget_type: "Text".to_string(),
+            props: HashMap::new(),
+            class: vec![],
+            position: WidgetPosition { x: 0.0, y: 0.0 },
+            size: WidgetSize {
+                width: 10.0,
+                height: 10.0,
+            },
+            children: vec![],
+        }];
+
+        inspector.set_widget_tree(widgets);
+        inspector.hover_widget("text-1");
+        inspector.clear_hover();
+
+        assert!(inspector.get_hovered().is_none());
+    }
+
+    #[test]
+    fn test_animation_panel_creation() {
+        let panel = AnimationPanel::new();
+        assert!(panel.get_active_animations().is_empty());
+        assert!(panel.get_history().is_empty());
+    }
+
+    #[test]
+    fn test_animation_panel_start() {
+        let mut panel = AnimationPanel::new();
+
+        let info = AnimationInfo {
+            id: "anim-1".to_string(),
+            widget_id: "btn-1".to_string(),
+            property: "opacity".to_string(),
+            from_value: 0.0,
+            to_value: 1.0,
+            current_value: 0.0,
+            duration_ms: 300,
+            easing: "ease-out".to_string(),
+            progress: 0.0,
+            status: AnimationStatus::Running,
+        };
+
+        panel.start_animation(info);
+
+        assert_eq!(panel.get_active_animations().len(), 1);
+    }
+
+    #[test]
+    fn test_animation_panel_update_progress() {
+        let mut panel = AnimationPanel::new();
+
+        let info = AnimationInfo {
+            id: "anim-1".to_string(),
+            widget_id: "btn-1".to_string(),
+            property: "scale".to_string(),
+            from_value: 1.0,
+            to_value: 1.5,
+            current_value: 1.0,
+            duration_ms: 200,
+            easing: "ease-in-out".to_string(),
+            progress: 0.0,
+            status: AnimationStatus::Running,
+        };
+
+        panel.start_animation(info);
+        panel.update_progress("anim-1", 0.5, 1.25);
+
+        let anim = &panel.get_active_animations()[0];
+        assert_eq!(anim.progress, 0.5);
+        assert_eq!(anim.current_value, 1.25);
+    }
+
+    #[test]
+    fn test_animation_panel_pause_resume() {
+        let mut panel = AnimationPanel::new();
+
+        let info = AnimationInfo {
+            id: "anim-1".to_string(),
+            widget_id: "btn-1".to_string(),
+            property: "opacity".to_string(),
+            from_value: 0.0,
+            to_value: 1.0,
+            current_value: 0.5,
+            duration_ms: 300,
+            easing: "linear".to_string(),
+            progress: 0.5,
+            status: AnimationStatus::Running,
+        };
+
+        panel.start_animation(info);
+        panel.pause_animation("anim-1");
+
+        assert_eq!(
+            panel.get_active_animations()[0].status,
+            AnimationStatus::Paused
+        );
+
+        panel.resume_animation("anim-1");
+        assert_eq!(
+            panel.get_active_animations()[0].status,
+            AnimationStatus::Running
+        );
+    }
+
+    #[test]
+    fn test_animation_panel_cancel() {
+        let mut panel = AnimationPanel::new();
+
+        let info = AnimationInfo {
+            id: "anim-1".to_string(),
+            widget_id: "btn-1".to_string(),
+            property: "opacity".to_string(),
+            from_value: 0.0,
+            to_value: 1.0,
+            current_value: 0.3,
+            duration_ms: 300,
+            easing: "ease-out".to_string(),
+            progress: 0.3,
+            status: AnimationStatus::Running,
+        };
+
+        panel.start_animation(info);
+        panel.cancel_animation("anim-1");
+
+        assert!(panel.get_active_animations().is_empty());
+        assert_eq!(panel.get_history()[0].status, AnimationStatus::Cancelled);
+    }
+
+    #[test]
+    fn test_animation_panel_clear_completed() {
+        let mut panel = AnimationPanel::new();
+
+        let mut info = AnimationInfo {
+            id: "anim-1".to_string(),
+            widget_id: "btn-1".to_string(),
+            property: "opacity".to_string(),
+            from_value: 0.0,
+            to_value: 1.0,
+            current_value: 1.0,
+            duration_ms: 300,
+            easing: "ease-out".to_string(),
+            progress: 1.0,
+            status: AnimationStatus::Running,
+        };
+        info.status = AnimationStatus::Completed;
+
+        panel.active_animations.push(info);
+
+        panel.clear_completed();
+
+        assert!(panel.get_active_animations().is_empty());
+    }
+}

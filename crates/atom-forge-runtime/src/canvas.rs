@@ -295,3 +295,281 @@ impl Default for CanvasManager {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_canvas_new() {
+        let canvas = Canvas::new(100.0, 200.0);
+        assert_eq!(canvas.width, 100.0);
+        assert_eq!(canvas.height, 200.0);
+        assert!(canvas.painter_name.is_empty());
+    }
+
+    #[test]
+    fn test_canvas_builder() {
+        let canvas = Canvas::new(100.0, 100.0).painter("my-painter");
+        assert_eq!(canvas.painter_name, "my-painter");
+    }
+
+    #[test]
+    fn test_paint_context_new() {
+        let ctx = PaintContext::new(800.0, 600.0);
+        assert_eq!(ctx.width, 800.0);
+        assert_eq!(ctx.height, 600.0);
+        assert!(ctx.commands.is_empty());
+    }
+
+    #[test]
+    fn test_paint_context_fill_rect() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.fill_rect(0.0, 0.0, 100.0, 50.0, Color::rgb(255, 0, 0));
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::FillRect {
+            x,
+            y,
+            width,
+            height,
+            color,
+        } = &commands[0]
+        {
+            assert_eq!(*x, 0.0);
+            assert_eq!(*y, 0.0);
+            assert_eq!(*width, 100.0);
+            assert_eq!(*height, 50.0);
+            assert_eq!(color.r, 1.0);
+        } else {
+            panic!("Expected FillRect command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_stroke_rect() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.stroke_rect(10.0, 10.0, 80.0, 40.0, Color::rgb(0, 0, 255), 2.0);
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::StrokeRect { stroke_width, .. } = &commands[0] {
+            assert_eq!(*stroke_width, 2.0);
+        } else {
+            panic!("Expected StrokeRect command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_fill_circle() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.fill_circle(100.0, 100.0, 50.0, Color::rgb(0, 255, 0));
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::FillCircle { cx, cy, radius, .. } = &commands[0] {
+            assert_eq!(*cx, 100.0);
+            assert_eq!(*cy, 100.0);
+            assert_eq!(*radius, 50.0);
+        } else {
+            panic!("Expected FillCircle command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_stroke_circle() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.stroke_circle(50.0, 50.0, 25.0, Color::rgb(128, 128, 128), 1.5);
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+    }
+
+    #[test]
+    fn test_paint_context_draw_line() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.draw_line(0.0, 0.0, 100.0, 100.0, Color::rgb(0, 0, 0), 1.0);
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::Line { x1, y1, x2, y2, .. } = &commands[0] {
+            assert_eq!(*x1, 0.0);
+            assert_eq!(*y1, 0.0);
+            assert_eq!(*x2, 100.0);
+            assert_eq!(*y2, 100.0);
+        } else {
+            panic!("Expected Line command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_draw_path() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        let points = vec![
+            Point { x: 0.0, y: 0.0 },
+            Point { x: 50.0, y: 100.0 },
+            Point { x: 100.0, y: 0.0 },
+        ];
+        ctx.draw_path(&points, Color::rgb(255, 0, 0), 2.0);
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::Path { points: p, .. } = &commands[0] {
+            assert_eq!(p.len(), 3);
+        } else {
+            panic!("Expected Path command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_draw_text() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.draw_text(10.0, 20.0, "Hello", "Arial", 16.0, Color::rgb(0, 0, 0));
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::Text {
+            text,
+            font,
+            font_size,
+            ..
+        } = &commands[0]
+        {
+            assert_eq!(text, "Hello");
+            assert_eq!(font, "Arial");
+            assert_eq!(*font_size, 16.0);
+        } else {
+            panic!("Expected Text command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_draw_image() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+        ctx.draw_image(0.0, 0.0, 100.0, 100.0, "/path/to/image.png");
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 1);
+
+        if let PaintCommand::Image { path, .. } = &commands[0] {
+            assert_eq!(path, "/path/to/image.png");
+        } else {
+            panic!("Expected Image command");
+        }
+    }
+
+    #[test]
+    fn test_paint_context_multiple_commands() {
+        let mut ctx = PaintContext::new(800.0, 600.0);
+
+        ctx.fill_rect(0.0, 0.0, 100.0, 100.0, Color::rgb(255, 0, 0));
+        ctx.fill_circle(50.0, 50.0, 25.0, Color::rgb(0, 255, 0));
+        ctx.draw_text(10.0, 10.0, "Test", "Arial", 12.0, Color::rgb(0, 0, 0));
+
+        let commands = ctx.into_commands();
+        assert_eq!(commands.len(), 3);
+    }
+
+    #[test]
+    fn test_color_rgb() {
+        let color = Color::rgb(255, 128, 64);
+        assert_eq!(color.r, 1.0);
+        assert_eq!(color.g, 128.0 / 255.0);
+        assert_eq!(color.b, 64.0 / 255.0);
+        assert_eq!(color.a, 1.0);
+    }
+
+    #[test]
+    fn test_color_rgba() {
+        let color = Color::rgba(255, 128, 64, 0.5);
+        assert_eq!(color.r, 1.0);
+        assert_eq!(color.g, 128.0 / 255.0);
+        assert_eq!(color.b, 64.0 / 255.0);
+        assert_eq!(color.a, 0.5);
+    }
+
+    #[test]
+    fn test_color_transparent() {
+        let color = Color::transparent();
+        assert_eq!(color.r, 0.0);
+        assert_eq!(color.g, 0.0);
+        assert_eq!(color.b, 0.0);
+        assert_eq!(color.a, 0.0);
+    }
+
+    #[test]
+    fn test_point() {
+        let point = Point { x: 10.0, y: 20.0 };
+        assert_eq!(point.x, 10.0);
+        assert_eq!(point.y, 20.0);
+    }
+
+    #[test]
+    fn test_canvas_manager_new() {
+        let manager = CanvasManager::new();
+        assert!(manager.painters.is_empty());
+    }
+
+    #[test]
+    fn test_canvas_manager_register_painter() {
+        struct TestPainter;
+        impl Painter for TestPainter {
+            fn paint(&self, _ctx: &mut PaintContext, _data: &serde_json::Value) {}
+        }
+
+        let mut manager = CanvasManager::new();
+        manager.register_painter("test-painter", TestPainter);
+
+        assert!(manager.has_painter("test-painter"));
+    }
+
+    #[test]
+    fn test_canvas_manager_paint() {
+        struct TestPainter;
+        impl Painter for TestPainter {
+            fn paint(&self, ctx: &mut PaintContext, _data: &serde_json::Value) {
+                ctx.fill_rect(0.0, 0.0, 10.0, 10.0, Color::rgb(255, 0, 0));
+            }
+        }
+
+        let mut manager = CanvasManager::new();
+        manager.register_painter("test-painter", TestPainter);
+
+        let mut ctx = PaintContext::new(100.0, 100.0);
+        let result = manager.paint("test-painter", &mut ctx, &serde_json::json!({}));
+
+        assert!(result);
+        assert_eq!(ctx.commands.len(), 1);
+    }
+
+    #[test]
+    fn test_canvas_manager_paint_nonexistent() {
+        let manager = CanvasManager::new();
+
+        let mut ctx = PaintContext::new(100.0, 100.0);
+        let result = manager.paint("nonexistent", &mut ctx, &serde_json::json!({}));
+
+        assert!(!result);
+    }
+
+    #[test]
+    fn test_canvas_manager_has_painter() {
+        struct TestPainter;
+        impl Painter for TestPainter {
+            fn paint(&self, _ctx: &mut PaintContext, _data: &serde_json::Value) {}
+        }
+
+        let mut manager = CanvasManager::new();
+        assert!(!manager.has_painter("test"));
+
+        manager.register_painter("test", TestPainter);
+        assert!(manager.has_painter("test"));
+    }
+}
