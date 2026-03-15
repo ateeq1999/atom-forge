@@ -1,0 +1,16 @@
+name = "pos-app"
+version = "0.1.0"
+description = "POS System built with Atom Forge"
+
+[theme]
+name = "POS Theme"
+colors = { primary = "#059669", secondary = "#374151", accent = "#f59e0b" }
+
+[build]
+devtools = true
+
+[window]
+title = "POS System"
+width = 1200
+height = 800
+resizable = true

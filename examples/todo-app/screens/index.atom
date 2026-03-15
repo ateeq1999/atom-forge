@@ -1,0 +1,47 @@
+// Todo App - Main Screen
+// This is a template that would be rendered by Atom Forge
+
+@layout(
+  title="Todo App",
+  class="min-h-screen bg-gray-100"
+)
+<div class="container mx-auto p-4">
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-800">Todos</h1>
+  </header>
+
+  <div class="mb-4">
+    <input 
+      type="text" 
+      placeholder="What needs to be done?"
+      class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    />
+  </div>
+
+  <ul class="space-y-2 mb-4">
+    @for(item in store.items)
+      <li class="flex items-center bg-white p-4 rounded-lg shadow">
+        <input 
+          type="checkbox" 
+          checked={item.completed}
+          class="mr-4 h-5 w-5 text-blue-600"
+        />
+        <span class={item.completed ? "line-through text-gray-400" : "text-gray-700"}>
+          {item.title}
+        </span>
+        <button class="ml-auto text-red-500 hover:text-red-700">
+          Delete
+        </button>
+      </li>
+    @end
+  </ul>
+
+  <div class="flex justify-between items-center text-sm text-gray-500">
+    <span>{store.item_count} items left</span>
+    <div class="flex space-x-2">
+      <button class="px-3 py-1 rounded hover:bg-gray-200">All</button>
+      <button class="px-3 py-1 rounded hover:bg-gray-200">Active</button>
+      <button class="px-3 py-1 rounded hover:bg-gray-200">Completed</button>
+    </div>
+  </div>
+</div>

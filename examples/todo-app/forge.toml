@@ -1,0 +1,16 @@
+name = "todo-app"
+version = "0.1.0"
+description = "Todo App built with Atom Forge"
+
+[theme]
+name = "Todo Theme"
+colors = { primary = "#3b82f6", secondary = "#64748b", accent = "#10b981" }
+
+[build]
+devtools = true
+
+[window]
+title = "Todo App"
+width = 800
+height = 600
+resizable = true

@@ -1,0 +1,16 @@
+name = "auth-app"
+version = "0.1.0"
+description = "Auth App built with Atom Forge"
+
+[theme]
+name = "Auth Theme"
+colors = { primary = "#6366f1", secondary = "#4b5563", accent = "#8b5cf6" }
+
+[build]
+devtools = true
+
+[window]
+title = "Auth System"
+width = 400
+height = 500
+resizable = false
