@@ -628,6 +628,7 @@
 
 ## Deferred / P3 Backlog
 
+- [x] Clipboard API
 - [ ] Phase 14.3 — `forge-ls` Language Server (partial - diagnostics, completions, hover done)
 - [ ] Phase 23 — Distribution and Build (full implementation)
 - [ ] Phase 25 — Documentation (full implementation)
@@ -635,7 +636,6 @@
 - [ ] Search params router
 - [ ] WebSocket / IPC bridge to child processes
 - [ ] Native OS notifications (`notify-rust` crate)
-- [ ] Clipboard API
 - [ ] Global keyboard shortcuts
 - [ ] Custom window decorations (frameless windows)
 - [ ] Print support

@@ -2,6 +2,7 @@
 //! Widget tree, signals, rendering pipeline
 
 pub mod canvas;
+pub mod clipboard;
 pub mod dragdrop;
 pub mod error;
 pub mod offline;
@@ -23,6 +24,8 @@ pub mod window;
 pub use canvas::{
     Canvas, CanvasManager, Color, PaintCommand, PaintContext, Painter, Point,
 };
+
+pub use clipboard::{Clipboard, ClipboardContent};
 
 pub use dragdrop::{
     DragDropManager, DragEvent, Draggable, DropEffect, Droppable, FileDropHandler, Position,
