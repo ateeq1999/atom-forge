@@ -39,36 +39,10 @@ enum Commands {
         #[arg(long)]
         debug: bool,
     },
-    /// Generate database migration
-    DbGenerate {
-        /// Name of the migration
-        name: String,
-    },
-    /// Run database migrations
-    DbMigrate {
-        /// Number of migrations to run
-        #[arg(short)]
-        steps: Option<usize>,
-    },
-    /// Rollback the last database migration
-    DbRollback {
-        /// Number of migrations to rollback
-        #[arg(short)]
-        steps: Option<usize>,
-    },
-    /// Seed the database
-    DbSeed {
-        /// Name of the seed to run
-        name: Option<String>,
-        /// Reset the database before seeding
-        #[arg(long)]
-        reset: bool,
-    },
-    /// Open database studio
-    DbStudio {
-        /// Port for the studio server
-        #[arg(long, default_value = "5555")]
-        port: u16,
+    /// Database commands (migrate, seed, studio, …)
+    Db {
+        #[command(subcommand)]
+        command: DbCommands,
     },
     /// Add a component to the project
     Add {
@@ -101,11 +75,6 @@ enum Commands {
         #[arg(long)]
         fix: bool,
     },
-    /// Generate i18n translation files
-    GenerateI18n {
-        /// Locale to generate (e.g., en, es, fr)
-        locale: String,
-    },
     /// Run the application
     Run {
         /// Arguments to pass to the app
@@ -113,20 +82,61 @@ enum Commands {
     },
 }
 
+/// `forge db <command>` — database management subcommands.
+#[derive(Subcommand)]
+enum DbCommands {
+    /// Generate a migration from schema diff
+    Generate {
+        /// Descriptive name for this migration (e.g., add_users_table)
+        name: String,
+    },
+    /// Apply all pending migrations
+    Migrate {
+        /// Number of migrations to run (default: all pending)
+        #[arg(short)]
+        steps: Option<usize>,
+    },
+    /// Roll back the last applied migration
+    Rollback {
+        /// Number of migrations to roll back (default: 1)
+        #[arg(short)]
+        steps: Option<usize>,
+    },
+    /// Run seed files
+    Seed {
+        /// Name of a specific seed to run (default: all seeds)
+        name: Option<String>,
+        /// Truncate tables before seeding
+        #[arg(long)]
+        reset: bool,
+    },
+    /// Open the built-in database viewer UI
+    Studio {
+        #[arg(long, default_value = "5555")]
+        port: u16,
+    },
+}
+
+/// `forge generate <kind>` — code generation subcommands.
 #[derive(Subcommand)]
 enum GenerateKind {
-    /// Generate a new screen
+    /// Scaffold a new screen file in screens/
     Screen { name: String },
-    /// Generate a new store
+    /// Scaffold a new #[forge_store] file in src/stores/
     Store { name: String },
-    /// Generate a new query
+    /// Scaffold a new #[forge_query] file in src/queries/
     Query { name: String },
-    /// Generate a new form
+    /// Scaffold a new #[forge_form] file in src/forms/
     Form { name: String },
-    /// Generate a migration file
+    /// Scaffold an empty migration file in src/db/migrations/
     Migration { name: String },
-    /// Generate a component
+    /// Scaffold a new .atom component in components/
     Component { name: String },
+    /// Scaffold a translation file in src/i18n/
+    I18n {
+        /// Locale code to generate (e.g., en, es, fr, ar)
+        locale: String,
+    },
 }
 
 fn main() {
@@ -158,29 +168,29 @@ fn main() {
             }
             run_build(target.as_deref(), debug);
         }
-        Commands::DbGenerate { name } => {
-            println!("Generating migration: {}", name);
-            generate_migration(&name);
-        }
-        Commands::DbMigrate { steps } => {
-            println!("Running migrations...");
-            run_migrations(steps);
-        }
-        Commands::DbRollback { steps } => {
-            println!("Rolling back migrations...");
-            rollback_migrations(steps);
-        }
-        Commands::DbSeed { name, reset } => {
-            if reset {
-                println!("Resetting database...");
+        Commands::Db { command } => match command {
+            DbCommands::Generate { name } => {
+                println!("Generating migration: {}", name);
+                generate_migration(&name);
             }
-            println!("Seeding database...");
-            run_seeds(name.as_deref(), reset);
-        }
-        Commands::DbStudio { port } => {
-            println!("Opening database studio on port {}...", port);
-            open_db_studio(port);
-        }
+            DbCommands::Migrate { steps } => {
+                println!("Running migrations...");
+                run_migrations(steps);
+            }
+            DbCommands::Rollback { steps } => {
+                println!("Rolling back migrations...");
+                rollback_migrations(steps);
+            }
+            DbCommands::Seed { name, reset } => {
+                if reset { println!("Resetting database..."); }
+                println!("Seeding database...");
+                run_seeds(name.as_deref(), reset);
+            }
+            DbCommands::Studio { port } => {
+                println!("Opening database studio on port {}...", port);
+                open_db_studio(port);
+            }
+        },
         Commands::Add { components, dev } => {
             for comp in &components {
                 println!("Adding component: {} (dev: {})", comp, dev);
@@ -219,6 +229,10 @@ fn main() {
                 println!("Generating component: {}", name);
                 generate_component(&name);
             }
+            GenerateKind::I18n { locale } => {
+                println!("Generating i18n file for locale: {}", locale);
+                generate_i18n(&locale);
+            }
         },
         Commands::Check { fix } => {
             println!("Checking project...");
@@ -233,10 +247,6 @@ fn main() {
                 println!("Fixing issues...");
             }
             lint_project(fix);
-        }
-        Commands::GenerateI18n { locale } => {
-            println!("Generating i18n file for locale: {}", locale);
-            generate_i18n(&locale);
         }
         Commands::Run { args } => {
             println!("Running application...");
@@ -1214,12 +1224,35 @@ mod tests {
 
     #[test]
     fn test_db_commands() {
-        let cli = Cli::parse_from(&["forge", "db-generate", "add_email"]);
+        let cli = Cli::parse_from(&["forge", "db", "generate", "add_email"]);
         match cli.command {
-            Commands::DbGenerate { name } => {
+            Commands::Db { command: DbCommands::Generate { name } } => {
                 assert_eq!(name, "add_email");
             }
-            _ => panic!("Expected DbGenerate command"),
+            _ => panic!("Expected forge db generate command"),
+        }
+    }
+
+    #[test]
+    fn test_db_seed_reset() {
+        let cli = Cli::parse_from(&["forge", "db", "seed", "--reset"]);
+        match cli.command {
+            Commands::Db { command: DbCommands::Seed { name, reset } } => {
+                assert!(reset);
+                assert!(name.is_none());
+            }
+            _ => panic!("Expected forge db seed --reset"),
+        }
+    }
+
+    #[test]
+    fn test_generate_i18n_via_generate_subcommand() {
+        let cli = Cli::parse_from(&["forge", "generate", "i18n", "fr"]);
+        match cli.command {
+            Commands::Generate { kind: GenerateKind::I18n { locale } } => {
+                assert_eq!(locale, "fr");
+            }
+            _ => panic!("Expected forge generate i18n fr"),
         }
     }
 }
