@@ -1169,8 +1169,10 @@ name = "forge-form"
 version = "0.1.0"
 dependencies = [
  "forge-runtime",
+ "futures",
  "regex",
  "serde",
+ "serde_json",
  "tokio",
 ]
 
@@ -1259,6 +1261,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "toml",
  "tracing",
  "uuid",
 ]
@@ -1270,6 +1273,7 @@ dependencies = [
  "atom-engine",
  "chrono",
  "insta",
+ "notify",
  "serde",
  "serde_json",
  "tera",
@@ -1591,9 +1595,9 @@ dependencies = [
 
 [[package]]
 name = "grid"
-version = "0.15.0"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36119f3a540b086b4e436bb2b588cf98a68863470e0e880f4d0842f112a3183a"
+checksum = "b40ca9252762c466af32d0b1002e91e4e1bc5398f77455e55474deb466355ff5"
 
 [[package]]
 name = "half"
@@ -3832,9 +3836,9 @@ dependencies = [
 
 [[package]]
 name = "taffy"
-version = "0.7.7"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab4f4d046dd956a47a7e1a2947083d7ac3e6aa3cfaaead36173ceaa5ab11878c"
+checksum = "aea22054047c16c3f34d3ac473a2170be1424b1115b2a3adcf28cfb067c88859"
 dependencies = [
  "arrayvec",
  "grid",
